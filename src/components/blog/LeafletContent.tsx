@@ -1,6 +1,6 @@
 import katex from "katex";
 import type { CSSProperties, ReactNode } from "react";
-import { getLeafletPages, mediaUrl } from "@/lib/blog/data";
+import { getLeafletPages, mediaUrl as blogMediaUrl } from "@/lib/blog/data";
 import type {
 	Block,
 	BlobRef,
@@ -22,7 +22,7 @@ import { safeHref } from "./links";
 import { RichText } from "./RichText";
 import { StandardSiteCard } from "./StandardSiteCard";
 
-type Ctx = { pages: Page[] };
+type Ctx = { pages: Page[]; mediaUrl: (cid: string) => string };
 
 const ALIGNMENT: Record<string, string> = {
 	textAlignLeft: "text-left",
@@ -40,11 +40,21 @@ function isEmptyText(block: Block): boolean {
 	return block.$type === "pub.leaflet.blocks.text" && !("plaintext" in block && block.plaintext?.trim());
 }
 
-/** Renders a Leaflet document (pub.leaflet.content) from a standard.site record. */
-export async function LeafletContent({ content }: { content: Content }) {
+/**
+ * Renders a Leaflet document (pub.leaflet.content) from a standard.site record.
+ * `mediaUrl` turns a blob CID into an image URL; the editor's preview swaps it
+ * to show images that aren't uploaded yet.
+ */
+export async function LeafletContent({
+	content,
+	mediaUrl = blogMediaUrl,
+}: {
+	content: Content;
+	mediaUrl?: (cid: string) => string;
+}) {
 	const pages = await getLeafletPages(content);
 	if (pages.length === 0) return null;
-	const ctx: Ctx = { pages };
+	const ctx: Ctx = { pages, mediaUrl };
 
 	// Canvases embedded inline aren't separate pages to the reader.
 	const embedded = new Set<string>();
@@ -145,25 +155,25 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 			return <hr className="my-10 border-stone-800" />;
 
 		case "pub.leaflet.blocks.image":
-			return <ImageFigure block={b} />;
+			return <ImageFigure block={b} ctx={ctx} />;
 
 		case "pub.leaflet.blocks.imageGallery":
 			return (
 				<div className={`my-8 grid gap-2 ${b.images?.length === 3 || b.images?.length > 4 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
 					{b.images?.map((img, i) => (
-						<BlobImage key={i} blob={img.image} alt={img.alt} aspectRatio={img.aspectRatio} className="h-full w-full rounded-md object-cover" />
+						<BlobImage key={i} blob={img.image} alt={img.alt} aspectRatio={img.aspectRatio} ctx={ctx} className="h-full w-full rounded-md object-cover" />
 					))}
 				</div>
 			);
 
 		case "pub.leaflet.blocks.unorderedList":
-			return <List list={b} ordered={false} />;
+			return <List list={b} ordered={false} ctx={ctx} />;
 
 		case "pub.leaflet.blocks.orderedList":
-			return <List list={b} ordered />;
+			return <List list={b} ordered ctx={ctx} />;
 
 		case "pub.leaflet.blocks.website":
-			return <WebsiteCard src={b.src} title={b.title} previewImage={b.previewImage} />;
+			return <WebsiteCard src={b.src} title={b.title} previewImage={b.previewImage} ctx={ctx} />;
 
 		case "pub.leaflet.blocks.bskyPost":
 			return b.postRef?.uri ? <BskyPostBlock uri={b.postRef.uri} /> : null;
@@ -272,12 +282,14 @@ function BlobImage({
 	blob,
 	alt,
 	aspectRatio,
+	ctx,
 	className,
 	style,
 }: {
 	blob: BlobRef | undefined;
 	alt?: string;
 	aspectRatio?: { width: number; height: number };
+	ctx: Ctx;
 	className?: string;
 	style?: CSSProperties;
 }) {
@@ -287,7 +299,7 @@ function BlobImage({
 	return (
 		// eslint-disable-next-line @next/next/no-img-element -- blobs come from the PDS through /blog/media; dimensions come from the record
 		<img
-			src={mediaUrl(cid)}
+			src={ctx.mediaUrl(cid)}
 			alt={alt ?? ""}
 			loading="lazy"
 			decoding="async"
@@ -299,13 +311,14 @@ function BlobImage({
 	);
 }
 
-function ImageFigure({ block }: { block: ImageBlock }) {
+function ImageFigure({ block, ctx }: { block: ImageBlock; ctx: Ctx }) {
 	return (
 		<figure className={`my-8 ${block.fullBleed ? "md:-mx-24" : ""}`}>
 			<BlobImage
 				blob={block.image}
 				alt={block.alt}
 				aspectRatio={block.aspectRatio}
+				ctx={ctx}
 				className="mx-auto h-auto w-full rounded-lg"
 				style={block.width && !block.fullBleed ? { maxWidth: `${block.width}px` } : undefined}
 			/>
@@ -313,10 +326,10 @@ function ImageFigure({ block }: { block: ImageBlock }) {
 	);
 }
 
-function List({ list, ordered }: { list: UnorderedListBlock | OrderedListBlock; ordered: boolean }) {
+function List({ list, ordered, ctx }: { list: UnorderedListBlock | OrderedListBlock; ordered: boolean; ctx: Ctx }) {
 	const items = list.children ?? [];
 	const className = `my-4 space-y-1.5 pl-6 marker:text-stone-500 ${ordered ? "list-decimal" : "list-disc"}`;
-	const children = items.map((item, i) => <ListEntry key={i} item={item} />);
+	const children = items.map((item, i) => <ListEntry key={i} item={item} ordered={ordered} ctx={ctx} />);
 	if (ordered) {
 		return (
 			<ol start={"startIndex" in list ? list.startIndex : undefined} className={className}>
@@ -327,19 +340,20 @@ function List({ list, ordered }: { list: UnorderedListBlock | OrderedListBlock; 
 	return <ul className={className}>{children}</ul>;
 }
 
-function ListEntry({ item }: { item: ListItem }) {
+function ListEntry({ item, ordered, ctx }: { item: ListItem; ordered: boolean; ctx: Ctx }) {
 	const content = item.content;
 	const checkbox =
 		typeof item.checked === "boolean" ? (
 			<input type="checkbox" checked={item.checked} readOnly disabled className="mr-2 translate-y-px accent-indigo-500" />
 		) : null;
 
+	const Nested = ordered ? "ol" : "ul";
 	let body: ReactNode = null;
 	if (content?.$type === "pub.leaflet.blocks.text" || content?.$type === "pub.leaflet.blocks.header") {
 		const text = <RichText plaintext={content.plaintext ?? ""} facets={content.facets} />;
 		body = content.$type === "pub.leaflet.blocks.header" ? <strong className="font-semibold text-stone-50">{text}</strong> : text;
 	} else if (content?.$type === "pub.leaflet.blocks.image") {
-		body = <ImageFigure block={content} />;
+		body = <ImageFigure block={content} ctx={ctx} />;
 	}
 
 	return (
@@ -347,26 +361,27 @@ function ListEntry({ item }: { item: ListItem }) {
 			{checkbox}
 			{body}
 			{item.children && item.children.length > 0 && (
-				<ul className="mt-1.5 list-disc space-y-1.5 pl-6">
+				// `children` nest as the same kind of list as the parent.
+				<Nested className={`mt-1.5 space-y-1.5 pl-6 ${ordered ? "list-decimal" : "list-disc"}`}>
 					{item.children.map((child, i) => (
-						<ListEntry key={i} item={child} />
+						<ListEntry key={i} item={child} ordered={ordered} ctx={ctx} />
 					))}
-				</ul>
+				</Nested>
 			)}
-			{item.orderedListChildren && <List list={item.orderedListChildren} ordered />}
-			{item.unorderedListChildren && <List list={item.unorderedListChildren} ordered={false} />}
+			{item.orderedListChildren && <List list={item.orderedListChildren} ordered ctx={ctx} />}
+			{item.unorderedListChildren && <List list={item.unorderedListChildren} ordered={false} ctx={ctx} />}
 		</li>
 	);
 }
 
-function WebsiteCard({ src, title, previewImage }: { src: string; title?: string; previewImage?: BlobRef }) {
+function WebsiteCard({ src, title, previewImage, ctx }: { src: string; title?: string; previewImage?: BlobRef; ctx: Ctx }) {
 	const href = safeHref(src);
 	if (!href) return null;
 	return (
 		<LinkCard
 			href={href}
 			title={title}
-			image={previewImage && <BlobImage blob={previewImage} className="hidden w-40 shrink-0 object-cover sm:block" />}
+			image={previewImage && <BlobImage blob={previewImage} ctx={ctx} className="hidden w-40 shrink-0 object-cover sm:block" />}
 		/>
 	);
 }

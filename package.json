@@ -6,15 +6,24 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\""
   },
   "dependencies": {
+    "@atproto/api": "^0.32.0",
+    "@atproto/common-web": "^0.5.17",
+    "@atproto/oauth-client-browser": "^0.5.14",
+    "@excalidraw/excalidraw": "0.18.1",
     "@react-three/drei": "^9.121.4",
     "@react-three/fiber": "^9.0.0-rc.5",
     "@react-three/postprocessing": "^2.19.1",
     "@sentry/nextjs": "^8",
     "@types/three": "^0.172.0",
     "katex": "^0.19.1",
+    "mdast-util-from-markdown": "^2.0.2",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-to-markdown": "^2.1.2",
+    "micromark-extension-gfm": "^3.0.0",
     "motion": "^12.0.6",
     "next": "15.5.7",
     "perfect-freehand": "^1.2.3",
@@ -28,6 +37,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@types/mdast": "^4.0.4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

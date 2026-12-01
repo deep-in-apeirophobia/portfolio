@@ -1,0 +1,91 @@
+import { getBlobUrl, getRecord, isRecordKey, listRecords, parseAtUri, type RecordEnvelope } from "@/lib/atproto";
+import type { LeafletContent, Page, Publication, StandardDocument } from "./types";
+
+/**
+ * The standard.site publication this blog shows. It's the Leaflet publication
+ * on the atrin.dev account; rename it or swap the rkey here to switch blogs.
+ */
+export const PUBLICATION_URI = "at://did:plc:2hbnldkrs5zc6eny35gj7zha/site.standard.publication/3mbkqdvsaxc25";
+
+export const BLOG_DID = parseAtUri(PUBLICATION_URI).did;
+
+/** Where the blog lives on this site. Posts are at `${BLOG_PATH}/${rkey}`. */
+export const BLOG_PATH = "/blog";
+
+export const SITE_URL = "https://atrin.dev";
+
+export type Post = {
+	uri: string;
+	rkey: string;
+	record: StandardDocument;
+};
+
+const REVALIDATE_SECONDS = 60;
+
+function toPost(envelope: RecordEnvelope<StandardDocument>): Post {
+	return { uri: envelope.uri, rkey: parseAtUri(envelope.uri).rkey, record: envelope.value };
+}
+
+export async function getPublication(): Promise<Publication> {
+	const envelope = await getRecord<Publication>(parseAtUri(PUBLICATION_URI), { revalidate: REVALIDATE_SECONDS });
+	if (!envelope) throw new Error(`Publication ${PUBLICATION_URI} is missing`);
+	return envelope.value;
+}
+
+/** Published documents in this publication, newest first. */
+export async function listPosts(): Promise<Post[]> {
+	const records = await listRecords<StandardDocument>(BLOG_DID, "site.standard.document", {
+		revalidate: REVALIDATE_SECONDS,
+	});
+	return records
+		.filter((r) => r.value.site === PUBLICATION_URI && typeof r.value.title === "string")
+		.map(toPost)
+		.sort((a, b) => Date.parse(b.record.publishedAt) - Date.parse(a.record.publishedAt));
+}
+
+export async function getPost(rkey: string): Promise<Post | null> {
+	if (!isRecordKey(rkey)) return null;
+	const envelope = await getRecord<StandardDocument>(
+		{ did: BLOG_DID, collection: "site.standard.document", rkey },
+		{ revalidate: REVALIDATE_SECONDS },
+	);
+	if (!envelope || envelope.value.site !== PUBLICATION_URI) return null;
+	return toPost(envelope);
+}
+
+export function isLeafletContent(content: StandardDocument["content"]): content is LeafletContent {
+	return content?.$type === "pub.leaflet.content" && Array.isArray((content as LeafletContent).pages);
+}
+
+/**
+ * A Leaflet document's pages. Large documents move their pages into a JSON
+ * blob (`blobPages`); the lexicon says to ignore the inline pages then.
+ */
+export async function getLeafletPages(content: LeafletContent): Promise<Page[]> {
+	if (!content.blobPages) return content.pages;
+	const url = await getBlobUrl(BLOG_DID, content.blobPages.ref.$link);
+	// Blobs are content-addressed, so a cached copy never goes stale.
+	const res = await fetch(url, { cache: "force-cache" });
+	if (!res.ok) throw new Error(`Could not load blobPages: HTTP ${res.status}`);
+	return (await res.json()) as Page[];
+}
+
+/** Public URL for a blob in the blog's repo, served through our media route. */
+export function mediaUrl(cid: string): string {
+	return `${BLOG_PATH}/media/${cid}`;
+}
+
+export function postUrl(post: Post): string {
+	return `${BLOG_PATH}/${post.rkey}`;
+}
+
+/** The standard.site canonical URL: publication url + document path. */
+export function canonicalUrl(publication: Publication, post: Post): string {
+	return `${publication.url.replace(/\/$/, "")}${post.record.path ?? `/${post.rkey}`}`;
+}
+
+export function formatDate(iso: string): string {
+	return new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(
+		new Date(iso),
+	);
+}

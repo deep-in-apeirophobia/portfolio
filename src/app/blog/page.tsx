@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Chip from "@/components/chip";
-import { BLOG_PATH, SITE_URL, formatDate, getPublication, listPosts, postUrl } from "@/lib/blog/data";
+import { BLOG_PATH, SITE_URL, SUBSCRIBE_URL, formatDate, getPublication, listPosts, postUrl } from "@/lib/blog/data";
 
 // Rendered per request from cached PDS reads (60s), so builds never depend on the PDS.
 export const dynamic = "force-dynamic";
@@ -25,6 +25,17 @@ export default async function BlogIndex() {
 				{publication.description && (
 					<p className="mt-5 max-w-xl text-xl text-stone-400 [font-family:var(--font-atma)]">{publication.description}</p>
 				)}
+				<nav className="mt-6 flex gap-6 text-sm [font-family:var(--font-space-grotesk)]">
+					<a
+						href={SUBSCRIBE_URL}
+						className="text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
+					>
+						Subscribe
+					</a>
+					<a href={`${BLOG_PATH}/rss.xml`} className="text-stone-400 transition-colors hover:text-stone-100">
+						RSS
+					</a>
+				</nav>
 			</header>
 
 			{posts.length === 0 ? (

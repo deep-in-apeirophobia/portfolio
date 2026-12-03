@@ -14,6 +14,12 @@ export const BLOG_PATH = "/blog";
 
 export const SITE_URL = "https://atrin.dev";
 
+/**
+ * Leaflet's hosted subscribe page for the publication. Leaflet sends readers to
+ * `<publication url>/subscribe`, which is this site, so `/subscribe` redirects here.
+ */
+export const SUBSCRIBE_URL = `https://leaflet.pub/subscribe/${BLOG_DID}/${parseAtUri(PUBLICATION_URI).rkey}`;
+
 export type Post = {
 	uri: string;
 	rkey: string;

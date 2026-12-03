@@ -1,10 +1,10 @@
 // Reads and writes on the blog's repo, straight from the browser to the PDS.
 
-import type { Agent } from "@atproto/api";
+import { type Agent, lexToJson } from "@atproto/api";
 import { TID } from "@atproto/common-web";
 import { parseAtUri } from "@/lib/atproto";
 import { PUBLICATION_URI, isLeafletContent } from "@/lib/blog/data";
-import { blocksToPlaintext, type EditorBlock } from "@/lib/blog/markdown";
+import { blocksToPlaintext, roundTripsExactly, type EditorBlock } from "@/lib/blog/markdown";
 import type { BlobRef, Block, StandardDocument } from "@/lib/blog/types";
 
 const COLLECTION = "site.standard.document";
@@ -12,6 +12,17 @@ const COLLECTION = "site.standard.document";
 export type EditablePost = { rkey: string; cid: string; record: StandardDocument };
 
 export type PostFields = { title: string; description: string; tags: string[]; blocks: EditorBlock[] };
+
+/**
+ * Where a new post will go. A draft keeps the same key across publish
+ * attempts, so retrying after a lost reply replaces the record the first
+ * attempt may have written instead of adding a second post.
+ */
+export type NewPostKey = { rkey: string; publishedAt: string };
+
+export function newPostKey(): NewPostKey {
+	return { rkey: TID.nextStr(), publishedAt: new Date().toISOString() };
+}
 
 /** The blocks of a post with the shape this editor writes (one linear page), or undefined. */
 export function postBlocks(record: StandardDocument): Block[] | undefined {
@@ -22,17 +33,29 @@ export function postBlocks(record: StandardDocument): Block[] | undefined {
 }
 
 /**
- * Posts this editor may edit: in the blog's publication, shaped like its own
- * output, and not written in Leaflet. Leaflet keeps a pub.leaflet.document
- * under the same rkey, and editing the standard.site copy here would desync it.
+ * Posts this editor may edit: in the blog's publication, not written in
+ * Leaflet, and convertible to markdown and back unchanged. Leaflet keeps a
+ * pub.leaflet.document under the same rkey, and editing the standard.site copy
+ * here would desync it. The round-trip check keeps a save from dropping
+ * anything the markdown can't hold, such as alignment or full-bleed images.
  */
 export async function listEditablePosts(agent: Agent): Promise<EditablePost[]> {
 	const [documents, leafletDocuments] = await Promise.all([listAll(agent, COLLECTION), listAll(agent, "pub.leaflet.document")]);
 	const fromLeaflet = new Set(leafletDocuments.map((r) => parseAtUri(r.uri).rkey));
 	return documents
-		.map((r) => ({ rkey: parseAtUri(r.uri).rkey, cid: r.cid, record: r.value as StandardDocument }))
-		.filter((post) => post.record.site === PUBLICATION_URI && !fromLeaflet.has(post.rkey) && postBlocks(post.record))
+		// The client decodes blob refs into BlobRef objects; lexToJson restores the
+		// plain `{ ref: { $link } }` shape the rest of the blog code reads.
+		.map((r) => ({ rkey: parseAtUri(r.uri).rkey, cid: r.cid, record: lexToJson(r.value) as StandardDocument }))
+		.filter((post) => post.record.site === PUBLICATION_URI && !fromLeaflet.has(post.rkey) && editsLosslessly(post.record))
 		.sort((a, b) => Date.parse(b.record.publishedAt) - Date.parse(a.record.publishedAt));
+}
+
+function editsLosslessly(record: StandardDocument): boolean {
+	const content = record.content;
+	if (!isLeafletContent(content) || content.blobPages || content.pages.length !== 1) return false;
+	const [page] = content.pages;
+	if (page.$type !== "pub.leaflet.pages.linearDocument" || page.blocks.some((entry) => entry.alignment)) return false;
+	return roundTripsExactly(page.blocks.map((entry) => entry.block));
 }
 
 async function listAll(agent: Agent, collection: string) {
@@ -54,32 +77,42 @@ export async function uploadImage(agent: Agent, file: Blob): Promise<BlobRef> {
 
 /**
  * Publishes a new post, or replaces an existing one. A replace fails if the
- * record changed since it was loaded, instead of overwriting that change.
+ * record changed since it was loaded, instead of overwriting that change, and
+ * keeps fields the editor doesn't manage (cover image, Bluesky post ref, …).
  */
-export async function savePost(agent: Agent, fields: PostFields, existing?: EditablePost): Promise<EditablePost> {
+export async function savePost(agent: Agent, fields: PostFields, target: EditablePost | NewPostKey): Promise<EditablePost> {
+	const existing = "cid" in target ? target : undefined;
 	const now = new Date().toISOString();
-	const rkey = existing?.rkey ?? TID.nextStr();
+	const rkey = target.rkey;
 	const record: StandardDocument = {
+		...existing?.record,
 		$type: "site.standard.document",
 		site: PUBLICATION_URI,
 		// The publication's url is the site root, which redirects /<rkey> to the post.
 		path: `/${rkey}`,
 		title: fields.title,
-		...(fields.description ? { description: fields.description } : {}),
-		...(fields.tags.length > 0 ? { tags: fields.tags } : {}),
 		content: {
 			$type: "pub.leaflet.content",
 			pages: [{ $type: "pub.leaflet.pages.linearDocument", blocks: fields.blocks.map((block) => ({ block })) }],
 		},
 		textContent: blocksToPlaintext(fields.blocks),
-		publishedAt: existing?.record.publishedAt ?? now,
+		publishedAt: "cid" in target ? target.record.publishedAt : target.publishedAt,
 		...(existing ? { updatedAt: now } : {}),
 	};
+	// Cleared fields have to go, not fall back to the old record's values.
+	if (fields.description) record.description = fields.description;
+	else delete record.description;
+	if (fields.tags.length > 0) record.tags = fields.tags;
+	else delete record.tags;
 
-	const target = { repo: agent.assertDid, collection: COLLECTION, rkey, record };
-	const { data } = existing
-		? await agent.com.atproto.repo.putRecord({ ...target, swapRecord: existing.cid })
-		: await agent.com.atproto.repo.createRecord(target);
+	// putRecord for new posts too: with the draft's fixed key, a retry is idempotent.
+	const { data } = await agent.com.atproto.repo.putRecord({
+		repo: agent.assertDid,
+		collection: COLLECTION,
+		rkey,
+		record,
+		...(existing ? { swapRecord: existing.cid } : {}),
+	});
 	return { rkey, cid: data.cid, record };
 }
 

@@ -8,6 +8,10 @@ import type { ImageBlock } from "@/lib/blog/types";
 /** What the preview needs to show an image the markdown refers to by key. */
 export type PreviewImage = Pick<ImageBlock, "aspectRatio" | "width"> & { src: string };
 
+// Far above any real post; Next already caps an action's request body at 1 MB.
+const MAX_MARKDOWN = 200_000;
+const MAX_IMAGES = 200;
+
 // Object URLs for images still in the browser, and the blog's media route for uploaded ones.
 const isPreviewSrc = (src: unknown) => typeof src === "string" && (src.startsWith("blob:") || src.startsWith(`${BLOG_PATH}/media/`));
 
@@ -17,7 +21,15 @@ const isPreviewSrc = (src: unknown) => typeof src === "string" && (src.startsWit
  * from the browser, so this action only ever renders what the editor writes.
  */
 export async function renderPreview(markdown: string, images: Record<string, PreviewImage>) {
-	const known = new Map(Object.entries(images).filter(([, image]) => isPreviewSrc(image?.src)));
+	// Anyone can call a server action, so cap what one call can make the server render.
+	if (typeof markdown !== "string" || markdown.length > MAX_MARKDOWN || typeof images !== "object" || images === null) {
+		return <p role="alert" className="text-base text-red-300">This draft is too long to preview.</p>;
+	}
+	const known = new Map(
+		Object.entries(images)
+			.slice(0, MAX_IMAGES)
+			.filter(([, image]) => isPreviewSrc(image?.src)),
+	);
 
 	let blocks;
 	try {

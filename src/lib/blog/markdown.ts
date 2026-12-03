@@ -337,6 +337,36 @@ export function blocksToMarkdown(blocks: Block[], imageUrl: ImageUrl): string {
 	return toMarkdown(root, { extensions: [gfmToMarkdown()], bullet: "-", rule: "-" });
 }
 
+/**
+ * Whether these blocks survive markdown and back unchanged. Only then can the
+ * editor open them without a save dropping something markdown can't hold.
+ */
+export function roundTripsExactly(blocks: Block[]): boolean {
+	const images: ImageBlock[] = [];
+	try {
+		const markdown = blocksToMarkdown(blocks, (block) => `image:${images.push(block)}`);
+		const back = markdownToBlocks(markdown, (url) => {
+			const block = url.startsWith("image:") ? images[Number(url.slice("image:".length)) - 1] : undefined;
+			return block && { image: block.image, aspectRatio: block.aspectRatio, ...(block.width ? { width: block.width } : {}) };
+		});
+		// Through JSON so unset optional fields compare equal to missing ones.
+		return sameJson(JSON.parse(JSON.stringify(back)), blocks);
+	} catch {
+		return false;
+	}
+}
+
+/** Deep equality for JSON values that ignores key order (the PDS returns keys in DAG-CBOR order). */
+function sameJson(a: unknown, b: unknown): boolean {
+	if (a === b) return true;
+	if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+	if (Array.isArray(a) !== Array.isArray(b)) return false;
+	const x = a as Record<string, unknown>;
+	const y = b as Record<string, unknown>;
+	const keys = Object.keys(x);
+	return keys.length === Object.keys(y).length && keys.every((key) => key in y && sameJson(x[key], y[key]));
+}
+
 function toMdast(block: Block, imageUrl: ImageUrl): RootContent[] {
 	const b = block as EditorBlock;
 	switch (b.$type) {

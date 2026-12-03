@@ -12,7 +12,16 @@ import { blocksToMarkdown, imageUrls, markdownToBlocks } from "@/lib/blog/markdo
 import { type PreviewImage, renderPreview } from "./actions";
 import type { Drawing } from "./DrawingDialog";
 import { type DraftImage, draftImage, fitToLimit, resolved } from "./images";
-import { type EditablePost, deletePost, listEditablePosts, postBlocks, savePost, uploadImage } from "./posts";
+import {
+	type EditablePost,
+	type NewPostKey,
+	deletePost,
+	listEditablePosts,
+	newPostKey,
+	postBlocks,
+	savePost,
+	uploadImage,
+} from "./posts";
 import { Button } from "./ui";
 import { type Auth, errorMessage, useAuth } from "./useAuth";
 
@@ -51,6 +60,8 @@ export function Editor() {
 	const [images, setImages] = useState<Map<string, DraftImage>>(new Map());
 	const lastImage = useRef(0);
 	const [post, setPost] = useState<EditablePost>();
+	// A new draft's record key, kept across publish attempts (see NewPostKey).
+	const newKey = useRef<NewPostKey>(undefined);
 	const [posts, setPosts] = useState<EditablePost[]>();
 	const [dirty, setDirty] = useState(false);
 	const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -183,7 +194,8 @@ export function Editor() {
 			setStatus({ kind: "busy", message: post ? "Saving…" : "Publishing…" });
 			const blocks = markdownToBlocks(fields.markdown, (key) => resolved(uploaded.get(key)));
 			const fieldsToSave = { title, description: fields.description.trim(), tags: parseTags(fields.tags), blocks };
-			const saved = await savePost(agent, fieldsToSave, post);
+			const saved = await savePost(agent, fieldsToSave, post ?? (newKey.current ??= newPostKey()));
+			newKey.current = undefined;
 			setPost(saved);
 			setDirty(false);
 			setStatus({ kind: "published", href: `${BLOG_PATH}/${saved.rkey}` });
@@ -200,6 +212,7 @@ export function Editor() {
 	function startNew() {
 		if (!confirmDiscard()) return;
 		lastImage.current = 0;
+		newKey.current = undefined;
 		setFields(EMPTY);
 		setImages(new Map());
 		setPost(undefined);
@@ -230,6 +243,7 @@ export function Editor() {
 		}
 		const { title, description = "", tags = [] } = target.record;
 		lastImage.current = loaded.size;
+		newKey.current = undefined;
 		setFields({ title, description, tags: tags.join(", "), markdown });
 		setImages(loaded);
 		setPost(target);
@@ -240,6 +254,8 @@ export function Editor() {
 
 	async function remove(target: EditablePost) {
 		if (!agent || !window.confirm(`Delete “${target.record.title}”? This can't be undone.`)) return;
+		// Busy disables the form, so no other post can be opened mid-delete.
+		setStatus({ kind: "busy", message: "Deleting…" });
 		try {
 			await deletePost(agent, target);
 			// The draft stays, as an unpublished copy.

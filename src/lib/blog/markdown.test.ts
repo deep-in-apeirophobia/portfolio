@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { blocksToMarkdown, blocksToPlaintext, imageUrls, markdownToBlocks, type ResolvedImage } from "./markdown.ts";
+import { blocksToMarkdown, blocksToPlaintext, imageUrls, markdownToBlocks, roundTripsExactly, type ResolvedImage } from "./markdown.ts";
 
 const blob = (cid: string) => ({ $type: "blob" as const, ref: { $link: cid }, mimeType: "image/png", size: 1234 });
 
@@ -206,5 +206,32 @@ describe("blocksToPlaintext", () => {
 	test("joins block text without markup", () => {
 		const blocks = convert("# Title\n\nSome **bold** text.\n\n- one\n  - two\n\n![Alt text](image:1)\n\n---\n\n```js\nx()\n```");
 		assert.equal(blocksToPlaintext(blocks), "Title\n\nSome bold text.\n\none\ntwo\n\nAlt text\n\nx()");
+	});
+});
+
+describe("roundTripsExactly", () => {
+	// The PDS returns record keys in DAG-CBOR order (shorter keys first), not
+	// the order the editor wrote them in.
+	const cborOrder = (value: unknown): unknown => {
+		if (Array.isArray(value)) return value.map(cborOrder);
+		if (typeof value !== "object" || value === null) return value;
+		const keys = Object.keys(value).sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+		return Object.fromEntries(keys.map((key) => [key, cborOrder((value as Record<string, unknown>)[key])]));
+	};
+	const written = convert(
+		"# Notes\n\nSome **bold** and a [link](https://example.com).\n\n![a sketch](image:1)\n\n1. one\n   - nested\n2. two\n\n```ts\nconst x = 1;\n```\n\n> quoted",
+	);
+
+	test("accepts what the editor writes, as the PDS returns it", () => {
+		assert.equal(roundTripsExactly(cborOrder(written) as typeof written), true);
+	});
+
+	test("rejects fields markdown can't hold", () => {
+		const fullBleed = written.map((block) => (block.$type === "pub.leaflet.blocks.image" ? { ...block, fullBleed: true } : block));
+		assert.equal(roundTripsExactly(fullBleed), false);
+	});
+
+	test("rejects blocks the editor doesn't write", () => {
+		assert.equal(roundTripsExactly([...written, { $type: "pub.leaflet.blocks.math", tex: "x^2" }]), false);
 	});
 });

@@ -27,6 +27,15 @@ export type PostFields = { title: string; description: string; tags: string[]; b
  */
 export type NewPostKey = { rkey: string; publishedAt: string; attempted?: StandardDocument };
 
+/** The post changed, or went away, since the editor loaded it, so the save didn't happen. */
+export class PostConflictError extends Error {
+	readonly rkey: string;
+	constructor(rkey: string, message: string) {
+		super(message);
+		this.rkey = rkey;
+	}
+}
+
 export function newPostKey(): NewPostKey {
 	return { rkey: TID.nextStr(), publishedAt: new Date().toISOString() };
 }
@@ -90,10 +99,10 @@ export async function uploadImage(agent: Agent, file: Blob): Promise<BlobRef> {
 export async function savePost(agent: Agent, fields: PostFields, target: EditablePost | NewPostKey): Promise<EditablePost> {
 	if (!("cid" in target) && target.attempted) {
 		// The last attempt failed, but it may have been written before its reply was lost.
-		const stored = await getPost(agent, target.rkey);
+		const stored = await loadPost(agent, target.rkey);
 		if (stored) {
 			if (!sameJson(stored.record, JSON.parse(JSON.stringify(target.attempted)))) {
-				throw new Error("An earlier attempt published this post, and it has changed since. Open it from your posts to edit it.");
+				throw new PostConflictError(target.rkey, "An earlier attempt published this post, and it has changed since, so this draft wasn't saved.");
 			}
 			// It landed as sent: save over it like any edit, guarded by its CID.
 			return savePost(agent, fields, stored);
@@ -140,9 +149,7 @@ export async function savePost(agent: Agent, fields: PostFields, target: Editabl
 			return { rkey, cid: data.cid, record };
 		} catch (err) {
 			if (err instanceof ComAtprotoRepoPutRecord.InvalidSwapError) {
-				throw new Error(
-					"This post changed somewhere else since you opened it, so your changes weren't saved. Copy anything you want to keep, then reopen the post from your posts.",
-				);
+				throw new PostConflictError(rkey, "This post changed somewhere else since you opened it, so your changes weren't saved.");
 			}
 			throw err;
 		}
@@ -153,7 +160,8 @@ export async function savePost(agent: Agent, fields: PostFields, target: Editabl
 	return { rkey, cid: data.cid, record };
 }
 
-async function getPost(agent: Agent, rkey: string): Promise<EditablePost | undefined> {
+/** The post as stored now, or undefined if there's none. */
+export async function loadPost(agent: Agent, rkey: string): Promise<EditablePost | undefined> {
 	try {
 		const { data } = await agent.com.atproto.repo.getRecord({ repo: agent.assertDid, collection: COLLECTION, rkey });
 		if (!data.cid) throw new Error(`The PDS returned ${rkey} without a CID`);

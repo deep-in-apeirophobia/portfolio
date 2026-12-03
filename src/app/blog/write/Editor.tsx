@@ -15,8 +15,10 @@ import { type DraftImage, draftImage, fitToLimit, resolved } from "./images";
 import {
 	type EditablePost,
 	type NewPostKey,
+	PostConflictError,
 	deletePost,
 	listEditablePosts,
+	loadPost,
 	newPostKey,
 	postBlocks,
 	savePost,
@@ -37,7 +39,11 @@ type Fields = { title: string; description: string; tags: string; markdown: stri
 
 const EMPTY: Fields = { title: "", description: "", tags: "", markdown: "" };
 
-type Status = { kind: "idle" } | { kind: "error"; message: string } | { kind: "published"; href: string };
+type Status =
+	| { kind: "idle" }
+	| { kind: "error"; message: string }
+	| { kind: "conflict"; message: string; rkey: string }
+	| { kind: "published"; href: string };
 
 function parseTags(value: string): string[] {
 	return [...new Set(value.split(",").map((tag) => tag.trim().replace(/^#/, "")).filter(Boolean))];
@@ -208,7 +214,8 @@ export function Editor() {
 		if (request === previewRequest.current) setPreview(node);
 	}
 
-	async function publish() {
+	/** Saves the draft over `target` (the open post by default), or publishes it as a new post. */
+	async function publish(target = post) {
 		if (!agent) return;
 		const title = fields.title.trim();
 		if (!title) return setStatus({ kind: "error", message: "Give the post a title first." });
@@ -229,10 +236,10 @@ export function Editor() {
 				}
 			}
 
-			setBusy(post ? "Saving…" : "Publishing…");
+			setBusy(target ? "Saving…" : "Publishing…");
 			const blocks = markdownToBlocks(fields.markdown, (key) => resolved(uploaded.get(key)));
 			const fieldsToSave = { title, description: fields.description.trim(), tags: parseTags(fields.tags), blocks };
-			const saved = await savePost(agent, fieldsToSave, post ?? (newKey.current ??= newPostKey()));
+			const saved = await savePost(agent, fieldsToSave, target ?? (newKey.current ??= newPostKey()));
 			newKey.current = undefined;
 			// The PDS deletes blobs no record references. So upload refs are kept
 			// only once the post holds them, and images the post stopped using lose
@@ -256,12 +263,42 @@ export function Editor() {
 			setStatus({ kind: "published", href: `${BLOG_PATH}/${saved.rkey}` });
 			void refreshPosts();
 		} catch (err) {
-			setStatus({ kind: "error", message: errorMessage(err) });
-			// A post changed elsewhere fails the save; reopening it from a fresh list gets the new version.
+			setStatus(
+				err instanceof PostConflictError
+					? { kind: "conflict", message: err.message, rkey: err.rkey }
+					: { kind: "error", message: errorMessage(err) },
+			);
+			// Reopening a post from a fresh list gets its current version.
 			void refreshPosts();
 		} finally {
 			setBusy(undefined);
 		}
+	}
+
+	/**
+	 * After a conflict, saves the whole draft, images included, over the
+	 * version stored now. Only when the author asks: it drops the other change.
+	 */
+	async function overwrite(rkey: string) {
+		if (!agent || !window.confirm("Replace the newer version of this post with your draft? The changes made elsewhere will be lost.")) return;
+		let latest: EditablePost | undefined;
+		setBusy("Loading the newer version…");
+		try {
+			latest = await loadPost(agent, rkey);
+		} catch (err) {
+			return setStatus({ kind: "error", message: errorMessage(err) });
+		} finally {
+			setBusy(undefined);
+		}
+		if (!latest) {
+			// Deleted elsewhere: the draft stays, unpublished, like after a delete here.
+			newKey.current = undefined;
+			setPost(undefined);
+			changed();
+			return setStatus({ kind: "error", message: "That post was deleted somewhere else. Publish to post this draft as a new one." });
+		}
+		setPost(latest);
+		await publish(latest);
 	}
 
 	function confirmDiscard() {
@@ -470,9 +507,9 @@ export function Editor() {
 
 			<div className="mt-8 flex flex-wrap items-center justify-end gap-4">
 				<p aria-live="polite" className="mr-auto text-sm">
-					{busy ? <span className="text-stone-400">{busy}</span> : <StatusText status={status} />}
+					{busy ? <span className="text-stone-400">{busy}</span> : <StatusText status={status} onOverwrite={overwrite} />}
 				</p>
-				<Button variant="primary" onClick={publish} disabled={!agent || !!busy} title={agent ? undefined : "Sign in to publish"}>
+				<Button variant="primary" onClick={() => void publish()} disabled={!agent || !!busy} title={agent ? undefined : "Sign in to publish"}>
 					{post ? "Save changes" : "Publish"}
 				</Button>
 			</div>
@@ -579,12 +616,26 @@ function Attachments({ images, onEditDrawing }: { images: Map<string, DraftImage
 	);
 }
 
-function StatusText({ status }: { status: Status }) {
+function StatusText({ status, onOverwrite }: { status: Status; onOverwrite: (rkey: string) => void }) {
 	switch (status.kind) {
 		case "idle":
 			return null;
 		case "error":
 			return <span className="text-red-300">{status.message}</span>;
+		case "conflict":
+			return (
+				<span className="text-red-300">
+					{status.message} Reopening the post from your posts loads the newer version in place of this draft, or{" "}
+					<button
+						type="button"
+						onClick={() => onOverwrite(status.rkey)}
+						className="text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
+					>
+						overwrite it with this draft
+					</button>
+					.
+				</span>
+			);
 		case "published":
 			return (
 				<span className="text-stone-300">

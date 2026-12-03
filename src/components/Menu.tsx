@@ -76,9 +76,9 @@ const Menu = () => {
 				{open && (
 					<motion.div 
 						initial={{ width: 0}}
-						animate={{ width: '288px'}}
+						animate={{ width: 'auto'}}
 						exit={{ width: 0}}
-						className="flex gap-8 px-8"
+						className="flex gap-4 px-4 md:gap-8 md:px-8"
 					>
 						<motion.div
 							className="text-nowrap"
@@ -98,6 +98,16 @@ const Menu = () => {
 						>
 							<Link href="/contact-me">
 								Contact Me
+							</Link>
+						</motion.div>
+						<motion.div
+							className="text-nowrap"
+							initial={{ opacity: 0, x: -30, y: -5 }}
+							animate={{ opacity: 1, x: 0, y: 0 }}
+							exit={{ opacity: 0, x: 10, y: 5 }}
+						>
+							<Link href="/blog">
+								Blog
 							</Link>
 						</motion.div>
 						<motion.div

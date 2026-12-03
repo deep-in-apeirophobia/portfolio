@@ -113,6 +113,28 @@ describe("markdownToBlocks", () => {
 		]);
 	});
 
+	test("a nested numbered list keeps its start number", () => {
+		// A list starting past 1 can't interrupt a paragraph, so it needs the blank line.
+		const [list] = convert("1. one\n\n   7. seven\n   8. eight");
+		assert.deepEqual(list, {
+			$type: "pub.leaflet.blocks.orderedList",
+			children: [
+				{
+					content: { $type: "pub.leaflet.blocks.text", plaintext: "one" },
+					orderedListChildren: {
+						$type: "pub.leaflet.blocks.orderedList",
+						children: [
+							{ content: { $type: "pub.leaflet.blocks.text", plaintext: "seven" } },
+							{ content: { $type: "pub.leaflet.blocks.text", plaintext: "eight" } },
+						],
+						startIndex: 7,
+					},
+				},
+			],
+		});
+		assert.equal(roundTripsExactly([list]), true);
+	});
+
 	test("a loose list item's paragraphs join into one block", () => {
 		const [list] = convert("- first **para**\n\n  second\n- next");
 		assert.deepEqual(list, {

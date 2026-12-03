@@ -68,7 +68,11 @@ export function Editor() {
 	// A new draft's record key, kept across publish attempts (see NewPostKey).
 	const newKey = useRef<NewPostKey>(undefined);
 	const [posts, setPosts] = useState<EditablePost[]>();
+	// Kept apart from status, so a failed list load can't replace "Publishing…" and unlock Publish.
+	const [postsError, setPostsError] = useState<string>();
 	const [dirty, setDirty] = useState(false);
+	// Counts edits, so a publish only marks the draft saved if nothing changed while it ran.
+	const revision = useRef(0);
 	const [status, setStatus] = useState<Status>({ kind: "idle" });
 	const [tab, setTab] = useState<"write" | "preview">("write");
 	const [preview, setPreview] = useState<ReactNode>();
@@ -80,8 +84,9 @@ export function Editor() {
 		if (!agent) return setPosts(undefined);
 		try {
 			setPosts(await listEditablePosts(agent));
+			setPostsError(undefined);
 		} catch (err) {
-			setStatus({ kind: "error", message: `Couldn't load your posts: ${errorMessage(err)}` });
+			setPostsError(`Couldn't load your posts: ${errorMessage(err)}`);
 		}
 	}, [agent]);
 
@@ -104,10 +109,23 @@ export function Editor() {
 		}
 		shownImages.current = images;
 	}, [images]);
+	useEffect(
+		() => () => {
+			for (const image of shownImages.current.values()) {
+				if (image.src.startsWith("blob:")) URL.revokeObjectURL(image.src);
+			}
+		},
+		[],
+	);
+
+	function changed() {
+		revision.current++;
+		setDirty(true);
+	}
 
 	function update(field: keyof Fields, value: string) {
 		setFields((prev) => ({ ...prev, [field]: value }));
-		setDirty(true);
+		changed();
 	}
 
 	/** Images are blocks, so they go in their own paragraph at the cursor. */
@@ -119,7 +137,7 @@ export function Editor() {
 			const after = prev.markdown.slice(at).trimStart();
 			return { ...prev, markdown: [before, text, after].filter(Boolean).join("\n\n") + (after ? "" : "\n") };
 		});
-		setDirty(true);
+		changed();
 	}
 
 	function addImage(image: DraftImage) {
@@ -144,7 +162,7 @@ export function Editor() {
 			if (key) {
 				// Same key, new picture: the markdown doesn't change.
 				setImages((prev) => new Map(prev).set(key, image));
-				setDirty(true);
+				changed();
 			} else {
 				addImage(image);
 			}
@@ -186,27 +204,43 @@ export function Editor() {
 		const title = fields.title.trim();
 		if (!title) return setStatus({ kind: "error", message: "Give the post a title first." });
 
+		const startedAt = revision.current;
 		try {
 			// Upload the images the post uses that aren't in the repo yet.
 			setStatus({ kind: "busy", message: "Uploading images…" });
 			const uploaded = new Map(images);
+			const fresh = new Set<string>();
 			for (const key of new Set(imageUrls(fields.markdown))) {
 				const image = uploaded.get(key);
-				if (image?.file && !image.ref) uploaded.set(key, { ...image, ref: await uploadImage(agent, image.file) });
+				if (image?.file && !image.ref) {
+					uploaded.set(key, { ...image, ref: await uploadImage(agent, image.file) });
+					fresh.add(key);
+				}
 			}
-			setImages(uploaded);
 
 			setStatus({ kind: "busy", message: post ? "Saving…" : "Publishing…" });
 			const blocks = markdownToBlocks(fields.markdown, (key) => resolved(uploaded.get(key)));
 			const fieldsToSave = { title, description: fields.description.trim(), tags: parseTags(fields.tags), blocks };
 			const saved = await savePost(agent, fieldsToSave, post ?? (newKey.current ??= newPostKey()));
 			newKey.current = undefined;
+			// Keep upload refs only once a record holds them: the PDS deletes blobs
+			// nothing references, so a failed attempt's refs can go stale.
+			setImages((prev) => {
+				const next = new Map(prev);
+				for (const key of fresh) {
+					const image = uploaded.get(key)!;
+					if (prev.get(key)?.file === image.file) next.set(key, image);
+				}
+				return next;
+			});
 			setPost(saved);
-			setDirty(false);
+			if (revision.current === startedAt) setDirty(false);
 			setStatus({ kind: "published", href: `${BLOG_PATH}/${saved.rkey}` });
 			void refreshPosts();
 		} catch (err) {
 			setStatus({ kind: "error", message: errorMessage(err) });
+			// A post changed elsewhere fails the save; reopening it from a fresh list gets the new version.
+			void refreshPosts();
 		}
 	}
 
@@ -261,18 +295,36 @@ export function Editor() {
 		if (!agent || !window.confirm(`Delete “${target.record.title}”? This can't be undone.`)) return;
 		// Busy disables the form, so no other post can be opened mid-delete.
 		setStatus({ kind: "busy", message: "Deleting…" });
+		// The draft stays, as an unpublished copy, if it's the post being deleted.
+		const keepDraft = openPost.current?.rkey === target.rkey;
 		try {
+			// The PDS deletes blobs no record uses any more, so take a copy of the
+			// draft's images first; publishing the copy uploads them again.
+			const copies = new Map<string, Blob>();
+			if (keepDraft) {
+				for (const [key, image] of images) if (!image.file) copies.set(key, await fetchImage(image.src));
+			}
 			await deletePost(agent, target);
-			// The draft stays, as an unpublished copy, if it's still the one deleted.
-			if (openPost.current?.rkey === target.rkey) {
+			if (keepDraft) {
+				const kept = new Map<string, DraftImage>();
+				for (const [key, image] of images) {
+					const file = copies.get(key);
+					kept.set(key, file ? { ...image, file, src: URL.createObjectURL(file), ref: undefined } : { ...image, ref: undefined });
+				}
+				// Only images that didn't change meanwhile; the copies replace them.
+				setImages((prev) => {
+					const next = new Map(prev);
+					for (const [key, copy] of kept) if (prev.get(key) === images.get(key)) next.set(key, copy);
+					return next;
+				});
 				setPost(undefined);
-				setDirty(true);
+				changed();
 			}
 			setStatus({ kind: "idle" });
-			await refreshPosts();
 		} catch (err) {
 			setStatus({ kind: "error", message: errorMessage(err) });
 		}
+		await refreshPosts();
 	}
 
 	const busy = status.kind === "busy";
@@ -286,6 +338,11 @@ export function Editor() {
 
 			{/* Nothing changes mid-publish, so what's saved is what's on screen. */}
 			<fieldset disabled={busy} className="min-w-0">
+				{postsError && (
+					<p role="alert" className="mb-6 text-sm text-red-300">
+						{postsError}
+					</p>
+				)}
 				{posts && posts.length > 0 && <PostList posts={posts} current={post} onEdit={edit} onDelete={remove} />}
 
 				<div className="mb-6 flex items-center justify-between gap-4 text-sm text-stone-500">
@@ -401,6 +458,12 @@ export function Editor() {
 			{drawing && <DrawingDialog scene={drawing.scene} onSave={saveDrawing} onClose={() => setDrawing(undefined)} />}
 		</>
 	);
+}
+
+async function fetchImage(src: string): Promise<Blob> {
+	const res = await fetch(src);
+	if (!res.ok) throw new Error(`Couldn't keep a copy of ${src} (HTTP ${res.status}), so the post wasn't deleted.`);
+	return res.blob();
 }
 
 function Account({ auth, signIn, signOut }: { auth: Auth; signIn: () => void; signOut: () => void }) {

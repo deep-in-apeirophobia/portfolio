@@ -1,6 +1,12 @@
 // Reads and writes on the blog's repo, straight from the browser to the PDS.
 
-import { type Agent, ComAtprotoRepoGetRecord, lexToJson } from "@atproto/api";
+import {
+	type Agent,
+	ComAtprotoRepoDeleteRecord,
+	ComAtprotoRepoGetRecord,
+	ComAtprotoRepoPutRecord,
+	lexToJson,
+} from "@atproto/api";
 import { TID } from "@atproto/common-web";
 import { parseAtUri } from "@/lib/atproto";
 import { PUBLICATION_URI, isLeafletContent } from "@/lib/blog/data";
@@ -129,8 +135,17 @@ export async function savePost(agent: Agent, fields: PostFields, target: Editabl
 
 	const write = { repo: agent.assertDid, collection: COLLECTION, rkey, record };
 	if ("cid" in target) {
-		const { data } = await agent.com.atproto.repo.putRecord({ ...write, swapRecord: target.cid });
-		return { rkey, cid: data.cid, record };
+		try {
+			const { data } = await agent.com.atproto.repo.putRecord({ ...write, swapRecord: target.cid });
+			return { rkey, cid: data.cid, record };
+		} catch (err) {
+			if (err instanceof ComAtprotoRepoPutRecord.InvalidSwapError) {
+				throw new Error(
+					"This post changed somewhere else since you opened it, so your changes weren't saved. Copy anything you want to keep, then reopen the post from your posts.",
+				);
+			}
+			throw err;
+		}
 	}
 	// Recorded before the write, so a retry can check whether this landed.
 	target.attempted = record;
@@ -150,5 +165,12 @@ async function getPost(agent: Agent, rkey: string): Promise<EditablePost | undef
 }
 
 export async function deletePost(agent: Agent, post: EditablePost): Promise<void> {
-	await agent.com.atproto.repo.deleteRecord({ repo: agent.assertDid, collection: COLLECTION, rkey: post.rkey, swapRecord: post.cid });
+	try {
+		await agent.com.atproto.repo.deleteRecord({ repo: agent.assertDid, collection: COLLECTION, rkey: post.rkey, swapRecord: post.cid });
+	} catch (err) {
+		if (err instanceof ComAtprotoRepoDeleteRecord.InvalidSwapError) {
+			throw new Error("This post changed somewhere else since the list loaded, so it wasn't deleted. Check the reloaded list and try again.");
+		}
+		throw err;
+	}
 }

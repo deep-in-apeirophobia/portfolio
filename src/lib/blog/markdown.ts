@@ -203,9 +203,11 @@ function listItem(item: MdListItem, ordered: boolean, ctx: Context): ListItem {
 		if (child.type === "list") {
 			if (nested) fail(child, "A list item can hold only one nested list");
 			const sublist = list(child, ctx);
-			// A sublist of the same kind nests as `children`; the other kind has its own field.
-			if ((sublist.$type === "pub.leaflet.blocks.orderedList") === ordered) nested = { children: sublist.children };
-			else if (sublist.$type === "pub.leaflet.blocks.orderedList") nested = { orderedListChildren: sublist };
+			// A sublist of the same kind nests as `children`, which has no start
+			// number. Other sublists, and numbered ones starting past 1, use their own field.
+			const isOrdered = sublist.$type === "pub.leaflet.blocks.orderedList";
+			if (isOrdered === ordered && !("startIndex" in sublist)) nested = { children: sublist.children };
+			else if (isOrdered) nested = { orderedListChildren: sublist };
 			else nested = { unorderedListChildren: sublist };
 		} else if (child.type === "paragraph") {
 			if (!content) {

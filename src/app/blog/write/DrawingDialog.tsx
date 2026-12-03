@@ -71,7 +71,8 @@ export default function DrawingDialog({
 						{error}
 					</p>
 				)}
-				<Button variant="quiet" onClick={onClose}>
+				{/* A finished export still saves, so Cancel waits for it. */}
+				<Button variant="quiet" onClick={onClose} disabled={saving}>
 					Cancel
 				</Button>
 				<Button variant="primary" onClick={save} disabled={!api || saving}>

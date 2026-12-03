@@ -2,7 +2,7 @@ import { Agent } from "@atproto/api";
 import type { OAuthSession } from "@atproto/oauth-client-browser";
 import { useCallback, useEffect, useState } from "react";
 import { BLOG_DID } from "@/lib/blog/data";
-import { initOAuth } from "./oauth";
+import { currentSession, oauthClient, setCurrentSession } from "./oauth";
 
 export type Auth =
 	| { status: "loading" }
@@ -19,20 +19,22 @@ export function useAuth() {
 	const [auth, setAuth] = useState<Auth>({ status: "loading" });
 
 	const accept = useCallback(async (session: OAuthSession | undefined) => {
+		if (!session || session.did !== BLOG_DID) setCurrentSession(undefined);
 		if (!session) return setAuth({ status: "signed-out" });
 		if (session.did !== BLOG_DID) {
 			// Don't keep tokens for an account that can't publish here.
 			await session.signOut().catch(() => {});
 			return setAuth({ status: "not-authorized", did: session.did });
 		}
+		setCurrentSession(session);
 		setAuth({ status: "signed-in", agent: new Agent(session), session });
 	}, []);
 
 	useEffect(() => {
 		let active = true;
 		// Restoring refreshes expired tokens; a session that can't refresh fails here.
-		initOAuth().then(
-			({ session }) => {
+		currentSession().then(
+			(session) => {
 				if (active) return accept(session);
 			},
 			(err) => {
@@ -50,7 +52,7 @@ export function useAuth() {
 	// A popup keeps the unsaved draft in this window, which a redirect would lose.
 	const signIn = useCallback(async () => {
 		try {
-			const { client } = await initOAuth();
+			const client = await oauthClient();
 			await accept(await client.signInPopup(BLOG_DID));
 		} catch (err) {
 			setAuth({ status: "signed-out", error: errorMessage(err) });
@@ -59,6 +61,7 @@ export function useAuth() {
 
 	const signOut = useCallback(async () => {
 		if (auth.status !== "signed-in") return;
+		setCurrentSession(undefined);
 		setAuth({ status: "signed-out" });
 		await auth.session.signOut();
 	}, [auth]);

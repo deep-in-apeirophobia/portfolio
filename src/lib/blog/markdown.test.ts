@@ -261,6 +261,18 @@ describe("roundTripsExactly", () => {
 		assert.equal(roundTripsExactly(nested), true);
 	});
 
+	test("adjacent runs of one mark stay editable", () => {
+		const joined = convert("[one](https://a.com)[two](https://a.com) **a**__b__");
+		assert.deepEqual(joined, [
+			{
+				$type: "pub.leaflet.blocks.text",
+				plaintext: "onetwo ab",
+				facets: [facet(0, 6, "link", { uri: "https://a.com" }), facet(7, 9, "bold")],
+			},
+		]);
+		assert.equal(roundTripsExactly(joined), true);
+	});
+
 	test("rejects blocks the editor doesn't write", () => {
 		assert.equal(roundTripsExactly([...written, { $type: "pub.leaflet.blocks.math", tex: "x^2" }]), false);
 	});

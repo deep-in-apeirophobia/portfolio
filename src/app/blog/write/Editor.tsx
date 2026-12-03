@@ -37,11 +37,7 @@ type Fields = { title: string; description: string; tags: string; markdown: stri
 
 const EMPTY: Fields = { title: "", description: "", tags: "", markdown: "" };
 
-type Status =
-	| { kind: "idle" }
-	| { kind: "busy"; message: string }
-	| { kind: "error"; message: string }
-	| { kind: "published"; href: string };
+type Status = { kind: "idle" } | { kind: "error"; message: string } | { kind: "published"; href: string };
 
 function parseTags(value: string): string[] {
 	return [...new Set(value.split(",").map((tag) => tag.trim().replace(/^#/, "")).filter(Boolean))];
@@ -68,12 +64,16 @@ export function Editor() {
 	// A new draft's record key, kept across publish attempts (see NewPostKey).
 	const newKey = useRef<NewPostKey>(undefined);
 	const [posts, setPosts] = useState<EditablePost[]>();
-	// Kept apart from status, so a failed list load can't replace "Publishing…" and unlock Publish.
 	const [postsError, setPostsError] = useState<string>();
 	const [dirty, setDirty] = useState(false);
 	// Counts edits, so a publish only marks the draft saved if nothing changed while it ran.
 	const revision = useRef(0);
 	const [status, setStatus] = useState<Status>({ kind: "idle" });
+	// What a publish or delete is doing. It locks the form until that finishes,
+	// and is kept apart from status so a late error elsewhere can't unlock it.
+	const [busy, setBusy] = useState<string>();
+	// Bumped when another draft opens, so image work for the old one is dropped.
+	const draft = useRef(0);
 	const [tab, setTab] = useState<"write" | "preview">("write");
 	const [preview, setPreview] = useState<ReactNode>();
 	const previewRequest = useRef(0);
@@ -148,13 +148,19 @@ export function Editor() {
 	}
 
 	async function addFiles(files: File[]) {
+		const opened = draft.current;
 		try {
-			for (const file of files) addImage(await draftImage(await fitToLimit(file)));
+			for (const file of files) {
+				const image = await draftImage(await fitToLimit(file));
+				if (draft.current !== opened) return URL.revokeObjectURL(image.src);
+				addImage(image);
+			}
 		} catch (err) {
 			setStatus({ kind: "error", message: errorMessage(err) });
 		}
 	}
 
+	// The dialog covers the editor, so the draft can't change while this runs.
 	async function saveDrawing({ png, scale }: Drawing) {
 		try {
 			const image = await draftImage(png, { drawing: true, scale });
@@ -175,10 +181,13 @@ export function Editor() {
 	async function editDrawing(key: string) {
 		const image = images.get(key);
 		if (!image) return;
+		const opened = draft.current;
 		try {
 			const { loadFromBlob } = await import("@excalidraw/excalidraw");
 			const png = image.file ?? (await (await fetch(image.src)).blob());
-			setDrawing({ key, scene: await loadFromBlob(png, null, null) });
+			const scene = await loadFromBlob(png, null, null);
+			// Keys restart per draft, so a late load would edit another draft's image.
+			if (draft.current === opened) setDrawing({ key, scene });
 		} catch {
 			setStatus({ kind: "error", message: `${key} has no Excalidraw drawing in it.` });
 		}
@@ -205,12 +214,14 @@ export function Editor() {
 		if (!title) return setStatus({ kind: "error", message: "Give the post a title first." });
 
 		const startedAt = revision.current;
+		setStatus({ kind: "idle" });
 		try {
 			// Upload the images the post uses that aren't in the repo yet.
-			setStatus({ kind: "busy", message: "Uploading images…" });
+			setBusy("Uploading images…");
 			const uploaded = new Map(images);
+			const used = new Set(imageUrls(fields.markdown));
 			const fresh = new Set<string>();
-			for (const key of new Set(imageUrls(fields.markdown))) {
+			for (const key of used) {
 				const image = uploaded.get(key);
 				if (image?.file && !image.ref) {
 					uploaded.set(key, { ...image, ref: await uploadImage(agent, image.file) });
@@ -218,18 +229,25 @@ export function Editor() {
 				}
 			}
 
-			setStatus({ kind: "busy", message: post ? "Saving…" : "Publishing…" });
+			setBusy(post ? "Saving…" : "Publishing…");
 			const blocks = markdownToBlocks(fields.markdown, (key) => resolved(uploaded.get(key)));
 			const fieldsToSave = { title, description: fields.description.trim(), tags: parseTags(fields.tags), blocks };
 			const saved = await savePost(agent, fieldsToSave, post ?? (newKey.current ??= newPostKey()));
 			newKey.current = undefined;
-			// Keep upload refs only once a record holds them: the PDS deletes blobs
-			// nothing references, so a failed attempt's refs can go stale.
+			// The PDS deletes blobs no record references. So upload refs are kept
+			// only once the post holds them, and images the post stopped using lose
+			// theirs: those with local bytes upload again if they come back, and
+			// those without are gone.
 			setImages((prev) => {
 				const next = new Map(prev);
 				for (const key of fresh) {
 					const image = uploaded.get(key)!;
 					if (prev.get(key)?.file === image.file) next.set(key, image);
+				}
+				for (const [key, image] of next) {
+					if (used.has(key) || !image.ref) continue;
+					if (image.file) next.set(key, { ...image, ref: undefined });
+					else next.delete(key);
 				}
 				return next;
 			});
@@ -241,6 +259,8 @@ export function Editor() {
 			setStatus({ kind: "error", message: errorMessage(err) });
 			// A post changed elsewhere fails the save; reopening it from a fresh list gets the new version.
 			void refreshPosts();
+		} finally {
+			setBusy(undefined);
 		}
 	}
 
@@ -250,6 +270,7 @@ export function Editor() {
 
 	function startNew() {
 		if (!confirmDiscard()) return;
+		draft.current++;
 		lastImage.current = 0;
 		newKey.current = undefined;
 		setFields(EMPTY);
@@ -281,6 +302,7 @@ export function Editor() {
 			return setStatus({ kind: "error", message: errorMessage(err) });
 		}
 		const { title, description = "", tags = [] } = target.record;
+		draft.current++;
 		lastImage.current = loaded.size;
 		newKey.current = undefined;
 		setFields({ title, description, tags: tags.join(", "), markdown });
@@ -294,7 +316,8 @@ export function Editor() {
 	async function remove(target: EditablePost) {
 		if (!agent || !window.confirm(`Delete “${target.record.title}”? This can't be undone.`)) return;
 		// Busy disables the form, so no other post can be opened mid-delete.
-		setStatus({ kind: "busy", message: "Deleting…" });
+		setStatus({ kind: "idle" });
+		setBusy("Deleting…");
 		// The draft stays, as an unpublished copy, if it's the post being deleted.
 		const keepDraft = openPost.current?.rkey === target.rkey;
 		try {
@@ -320,14 +343,13 @@ export function Editor() {
 				setPost(undefined);
 				changed();
 			}
-			setStatus({ kind: "idle" });
 		} catch (err) {
 			setStatus({ kind: "error", message: errorMessage(err) });
+		} finally {
+			setBusy(undefined);
 		}
 		await refreshPosts();
 	}
-
-	const busy = status.kind === "busy";
 
 	return (
 		<>
@@ -337,7 +359,7 @@ export function Editor() {
 			</header>
 
 			{/* Nothing changes mid-publish, so what's saved is what's on screen. */}
-			<fieldset disabled={busy} className="min-w-0">
+			<fieldset disabled={!!busy} className="min-w-0">
 				{postsError && (
 					<p role="alert" className="mb-6 text-sm text-red-300">
 						{postsError}
@@ -448,9 +470,9 @@ export function Editor() {
 
 			<div className="mt-8 flex flex-wrap items-center justify-end gap-4">
 				<p aria-live="polite" className="mr-auto text-sm">
-					<StatusText status={status} />
+					{busy ? <span className="text-stone-400">{busy}</span> : <StatusText status={status} />}
 				</p>
-				<Button variant="primary" onClick={publish} disabled={!agent || busy} title={agent ? undefined : "Sign in to publish"}>
+				<Button variant="primary" onClick={publish} disabled={!agent || !!busy} title={agent ? undefined : "Sign in to publish"}>
 					{post ? "Save changes" : "Publish"}
 				</Button>
 			</div>
@@ -561,8 +583,6 @@ function StatusText({ status }: { status: Status }) {
 	switch (status.kind) {
 		case "idle":
 			return null;
-		case "busy":
-			return <span className="text-stone-400">{status.message}</span>;
 		case "error":
 			return <span className="text-red-300">{status.message}</span>;
 		case "published":

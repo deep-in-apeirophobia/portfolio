@@ -249,7 +249,11 @@ function richText(nodes: PhrasingContent[], ctx: Context): RichText {
 		open.add(key);
 		fill();
 		open.delete(key);
-		if (length > byteStart) facets.push({ index: { byteStart, byteEnd: length }, features: [feature] });
+		if (length === byteStart) return;
+		// `**a**__b__` reads back as one bold run, so it's stored as one facet.
+		const before = facets.find((f) => f.index.byteEnd === byteStart && markKey(f.features[0]) === key);
+		if (before) before.index.byteEnd = length;
+		else facets.push({ index: { byteStart, byteEnd: length }, features: [feature] });
 	};
 	const visit = (node: PhrasingContent) => {
 		switch (node.type) {

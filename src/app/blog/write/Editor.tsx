@@ -214,8 +214,12 @@ export function Editor() {
 		if (request === previewRequest.current) setPreview(node);
 	}
 
-	/** Saves the draft over `target` (the open post by default), or publishes it as a new post. */
-	async function publish(target = post) {
+	/**
+	 * Saves the draft over `target` (the open post by default), or publishes it
+	 * as a new post. `reupload` sends every image's bytes again, for when the
+	 * blobs may be gone.
+	 */
+	async function publish(target = post, { reupload = false } = {}) {
 		if (!agent) return;
 		const title = fields.title.trim();
 		if (!title) return setStatus({ kind: "error", message: "Give the post a title first." });
@@ -230,10 +234,10 @@ export function Editor() {
 			const fresh = new Set<string>();
 			for (const key of used) {
 				const image = uploaded.get(key);
-				if (image?.file && !image.ref) {
-					uploaded.set(key, { ...image, ref: await uploadImage(agent, image.file) });
-					fresh.add(key);
-				}
+				if (!image || (image.ref && !reupload)) continue;
+				const file = image.file ?? (await fetchImage(image.src));
+				uploaded.set(key, { ...image, file, ref: await uploadImage(agent, file) });
+				fresh.add(key);
 			}
 
 			setBusy(target ? "Saving…" : "Publishing…");
@@ -247,10 +251,7 @@ export function Editor() {
 			// those without are gone.
 			setImages((prev) => {
 				const next = new Map(prev);
-				for (const key of fresh) {
-					const image = uploaded.get(key)!;
-					if (prev.get(key)?.file === image.file) next.set(key, image);
-				}
+				for (const key of fresh) if (prev.get(key) === images.get(key)) next.set(key, uploaded.get(key)!);
 				for (const [key, image] of next) {
 					if (used.has(key) || !image.ref) continue;
 					if (image.file) next.set(key, { ...image, ref: undefined });
@@ -285,20 +286,34 @@ export function Editor() {
 		setBusy("Loading the newer version…");
 		try {
 			latest = await loadPost(agent, rkey);
+			if (!latest) {
+				// Deleted elsewhere: the draft stays, unpublished, as after a delete
+				// here. Its images may have lost their blobs, so copy what's still there.
+				const { kept, missing } = await detach(images, { strict: false });
+				replaceImages(kept, images);
+				newKey.current = undefined;
+				setPost(undefined);
+				changed();
+				const lost = missing.length > 0 ? ` ${missing.join(", ")} couldn't be copied; add them again.` : "";
+				return setStatus({ kind: "error", message: `That post was deleted somewhere else. Publish to post this draft as a new one.${lost}` });
+			}
 		} catch (err) {
 			return setStatus({ kind: "error", message: errorMessage(err) });
 		} finally {
 			setBusy(undefined);
 		}
-		if (!latest) {
-			// Deleted elsewhere: the draft stays, unpublished, like after a delete here.
-			newKey.current = undefined;
-			setPost(undefined);
-			changed();
-			return setStatus({ kind: "error", message: "That post was deleted somewhere else. Publish to post this draft as a new one." });
-		}
 		setPost(latest);
-		await publish(latest);
+		// The newer version may have dropped some of these images, and the PDS their blobs.
+		await publish(latest, { reupload: true });
+	}
+
+	/** Swaps in new versions of draft images, except ones that changed since `snapshot`. */
+	function replaceImages(updated: Map<string, DraftImage>, snapshot: Map<string, DraftImage>) {
+		setImages((prev) => {
+			const next = new Map(prev);
+			for (const [key, image] of updated) if (prev.get(key) === snapshot.get(key)) next.set(key, image);
+			return next;
+		});
 	}
 
 	function confirmDiscard() {
@@ -358,25 +373,17 @@ export function Editor() {
 		// The draft stays, as an unpublished copy, if it's the post being deleted.
 		const keepDraft = openPost.current?.rkey === target.rkey;
 		try {
-			// The PDS deletes blobs no record uses any more, so take a copy of the
-			// draft's images first; publishing the copy uploads them again.
-			const copies = new Map<string, Blob>();
-			if (keepDraft) {
-				for (const [key, image] of images) if (!image.file) copies.set(key, await fetchImage(image.src));
-			}
+			// The PDS deletes blobs no record uses any more, so copy the draft's
+			// images first, and delete nothing if that fails. Publishing the copy
+			// uploads them again.
+			const copy = keepDraft
+				? await detach(images, { strict: true }).catch((err) => {
+						throw new Error(`${errorMessage(err)} The post wasn't deleted.`);
+					})
+				: undefined;
 			await deletePost(agent, target);
-			if (keepDraft) {
-				const kept = new Map<string, DraftImage>();
-				for (const [key, image] of images) {
-					const file = copies.get(key);
-					kept.set(key, file ? { ...image, file, src: URL.createObjectURL(file), ref: undefined } : { ...image, ref: undefined });
-				}
-				// Only images that didn't change meanwhile; the copies replace them.
-				setImages((prev) => {
-					const next = new Map(prev);
-					for (const [key, copy] of kept) if (prev.get(key) === images.get(key)) next.set(key, copy);
-					return next;
-				});
+			if (copy) {
+				replaceImages(copy.kept, images);
 				setPost(undefined);
 				changed();
 			}
@@ -521,8 +528,32 @@ export function Editor() {
 
 async function fetchImage(src: string): Promise<Blob> {
 	const res = await fetch(src);
-	if (!res.ok) throw new Error(`Couldn't keep a copy of ${src} (HTTP ${res.status}), so the post wasn't deleted.`);
+	if (!res.ok) throw new Error(`Couldn't copy the image at ${src} (HTTP ${res.status}).`);
 	return res.blob();
+}
+
+/**
+ * The draft's images with their bytes in hand and no blob refs, for when the
+ * record holding the blobs is gone. `strict` throws if an image can't be
+ * copied; otherwise that image stays as it was and its key is in `missing`.
+ */
+async function detach(images: Map<string, DraftImage>, { strict }: { strict: boolean }) {
+	const kept = new Map<string, DraftImage>();
+	const missing: string[] = [];
+	for (const [key, image] of images) {
+		if (image.file) {
+			kept.set(key, { ...image, ref: undefined });
+			continue;
+		}
+		try {
+			const file = await fetchImage(image.src);
+			kept.set(key, { ...image, file, src: URL.createObjectURL(file), ref: undefined });
+		} catch (err) {
+			if (strict) throw err;
+			missing.push(key);
+		}
+	}
+	return { kept, missing };
 }
 
 function Account({ auth, signIn, signOut }: { auth: Auth; signIn: () => void; signOut: () => void }) {

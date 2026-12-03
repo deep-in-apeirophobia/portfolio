@@ -28,25 +28,46 @@ type DidDocument = {
 	service?: { id: string; type: string; serviceEndpoint: string }[];
 };
 
+/**
+ * Guards server-side fetches to hosts named in third-party DID documents (a
+ * post can embed anyone's record). Only public HTTPS hosts by name pass, so a
+ * DID document can't point the server at loopback, private-network or metadata
+ * addresses. Requiring a valid certificate for the public name means a name
+ * that resolves to an internal address fails the TLS handshake before any
+ * request is sent. Callers also refuse redirects, which could otherwise
+ * downgrade to plain HTTP.
+ */
+function publicHttpsUrl(raw: string): URL {
+	const url = new URL(raw);
+	const host = url.hostname.toLowerCase();
+	const ipLiteral = host.startsWith("[") || /^[\d.]+$/.test(host);
+	const internalName =
+		!host.includes(".") || /(^|\.)(localhost|local|internal|lan|home\.arpa)$/.test(host);
+	if (url.protocol !== "https:" || ipLiteral || internalName || url.username || url.password) {
+		throw new Error(`Refusing non-public endpoint: ${url.origin}`);
+	}
+	return url;
+}
+
 /** Looks up the PDS that hosts a DID's repo. Cached for an hour. */
 export async function resolvePds(did: string): Promise<string> {
-	let url: string;
+	let url: URL;
 	if (did.startsWith("did:plc:")) {
-		url = `${PLC_DIRECTORY}/${did}`;
+		url = new URL(`${PLC_DIRECTORY}/${did}`);
 	} else if (did.startsWith("did:web:")) {
-		url = `https://${decodeURIComponent(did.slice("did:web:".length))}/.well-known/did.json`;
+		url = publicHttpsUrl(`https://${decodeURIComponent(did.slice("did:web:".length))}/.well-known/did.json`);
 	} else {
 		throw new Error(`Unsupported DID method: ${did}`);
 	}
 
-	const res = await fetch(url, { next: { revalidate: 3600 } });
+	const res = await fetch(url, { redirect: "error", next: { revalidate: 3600 } });
 	if (!res.ok) throw new Error(`Could not resolve ${did}: HTTP ${res.status}`);
 	const doc = (await res.json()) as DidDocument;
 	const pds = doc.service?.find(
 		(s) => s.id.endsWith("#atproto_pds") && s.type === "AtprotoPersonalDataServer",
 	);
-	if (!pds) throw new Error(`${did} has no PDS in its DID document`);
-	return pds.serviceEndpoint.replace(/\/$/, "");
+	if (!pds || typeof pds.serviceEndpoint !== "string") throw new Error(`${did} has no PDS in its DID document`);
+	return publicHttpsUrl(pds.serviceEndpoint).origin;
 }
 
 async function xrpc<T>(
@@ -59,7 +80,7 @@ async function xrpc<T>(
 	for (const [key, value] of Object.entries(params)) {
 		if (value !== undefined) url.searchParams.set(key, value);
 	}
-	const res = await fetch(url, { next: { revalidate } });
+	const res = await fetch(url, { redirect: "error", next: { revalidate } });
 	if (!res.ok) {
 		const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
 		throw new XrpcError(res.status, body.error, body.message ?? `${method} failed with HTTP ${res.status}`);

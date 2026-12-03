@@ -68,7 +68,9 @@ export async function LeafletContent({
 
 	return (
 		<>
-			<PageView page={main} ctx={ctx} />
+			<div id={main.id ? `page-${main.id}` : undefined} className="scroll-mt-24">
+				<PageView page={main} ctx={ctx} />
+			</div>
 			{subpages.map((page, i) => (
 				<section key={page.id ?? i} id={page.id ? `page-${page.id}` : undefined} className="mt-16 scroll-mt-24 border-t border-stone-800 pt-10">
 					<PageView page={page} ctx={ctx} />
@@ -233,7 +235,12 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 			const canvas = ctx.pages.find((p) => p.id === b.id);
 			if (!canvas) return null;
 			return (
-				<div role="group" aria-label={b.alt} className="my-8 rounded-lg border border-dashed border-stone-700 px-5 py-2">
+				<div
+					id={`page-${b.id}`}
+					role="group"
+					aria-label={b.alt}
+					className="my-8 scroll-mt-24 rounded-lg border border-dashed border-stone-700 px-5 py-2"
+				>
 					<PageView page={canvas} ctx={ctx} />
 				</div>
 			);

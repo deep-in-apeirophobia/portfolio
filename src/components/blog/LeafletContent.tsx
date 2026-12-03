@@ -22,7 +22,8 @@ import { safeHref } from "./links";
 import { RichText } from "./RichText";
 import { StandardSiteCard } from "./StandardSiteCard";
 
-type Ctx = { pages: Page[]; mediaUrl: (cid: string) => string };
+/** `open` holds the ids of the pages being rendered around this point. */
+type Ctx = { pages: Page[]; mediaUrl: (cid: string) => string; open: string[] };
 
 const ALIGNMENT: Record<string, string> = {
 	textAlignLeft: "text-left",
@@ -54,7 +55,7 @@ export async function LeafletContent({
 }) {
 	const pages = await getLeafletPages(content);
 	if (pages.length === 0) return null;
-	const ctx: Ctx = { pages, mediaUrl };
+	const ctx: Ctx = { pages, mediaUrl, open: [] };
 
 	// Canvases embedded inline aren't separate pages to the reader.
 	const embedded = new Set<string>();
@@ -80,7 +81,8 @@ export async function LeafletContent({
 	);
 }
 
-function PageView({ page, ctx }: { page: Page; ctx: Ctx }) {
+function PageView({ page, ctx: outer }: { page: Page; ctx: Ctx }) {
+	const ctx = page.id ? { ...outer, open: [...outer.open, page.id] } : outer;
 	if (page.$type === "pub.leaflet.pages.canvas") return <CanvasView page={page} ctx={ctx} />;
 	return <LinearView page={page} ctx={ctx} />;
 }
@@ -233,7 +235,8 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 
 		case "pub.leaflet.blocks.embeddedCanvas": {
 			const canvas = ctx.pages.find((p) => p.id === b.id);
-			if (!canvas) return null;
+			// A canvas that embeds itself, directly or through others, would render forever.
+			if (!canvas || ctx.open.includes(b.id)) return null;
 			return (
 				<div
 					id={`page-${b.id}`}

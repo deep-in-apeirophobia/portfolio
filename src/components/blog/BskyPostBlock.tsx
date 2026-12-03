@@ -39,6 +39,7 @@ export async function BskyPostBlock({ uri }: { uri: string }) {
 	}
 
 	const { author, record } = post;
+	const created = record.createdAt ? formatDate(record.createdAt) : "";
 	return (
 		<a
 			href={href}
@@ -60,7 +61,7 @@ export async function BskyPostBlock({ uri }: { uri: string }) {
 				</svg>
 			</div>
 			{record.text && <p className="mt-3 whitespace-pre-wrap text-stone-200">{record.text}</p>}
-			{record.createdAt && <p className="mt-3 text-xs text-stone-500">{formatDate(record.createdAt)}</p>}
+			{created && <p className="mt-3 text-xs text-stone-500">{created}</p>}
 		</a>
 	);
 }

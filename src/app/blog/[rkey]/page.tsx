@@ -51,7 +51,8 @@ export default async function PostPage({ params }: Params) {
 	const { record } = post;
 	const cover = record.coverImage?.ref?.$link;
 	const discussion = record.bskyPostRef?.uri ? safeHref(record.bskyPostRef.uri) : undefined;
-	const updated = record.updatedAt && record.updatedAt.slice(0, 10) !== record.publishedAt.slice(0, 10);
+	const updated =
+		record.updatedAt && record.updatedAt.slice(0, 10) !== record.publishedAt.slice(0, 10) ? formatDate(record.updatedAt) : "";
 
 	return (
 		<article className="mx-auto w-full max-w-[44rem] px-6 pb-28 pt-36 md:pt-44">
@@ -74,7 +75,7 @@ export default async function PostPage({ params }: Params) {
 				)}
 				<div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-stone-500">
 					<time dateTime={record.publishedAt}>{formatDate(record.publishedAt)}</time>
-					{updated && <span>updated {formatDate(record.updatedAt!)}</span>}
+					{updated && <span>updated {updated}</span>}
 					{record.tags?.map((tag) => (
 						<Chip key={tag} as="span" className="font-sans">
 							{tag}

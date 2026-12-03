@@ -35,14 +35,18 @@ function segment(plaintext: string, facets: Facet[] = []): Segment[] {
 	}
 	const sorted = [...cuts].sort((a, b) => a - b);
 
+	// Sweep left to right, keeping only the facets open at each segment, so the
+	// cost grows with nesting depth rather than with every facet in the text.
+	const byStart = [...valid].sort((a, b) => a.index.byteStart - b.index.byteStart);
+	let next = 0;
+	let open: Facet[] = [];
 	const segments: Segment[] = [];
 	for (let i = 0; i < sorted.length - 1; i++) {
 		const start = sorted[i];
 		const end = sorted[i + 1];
-		segments.push({
-			text: decoder.decode(bytes.slice(start, end)),
-			features: valid.filter((f) => f.index.byteStart <= start && f.index.byteEnd >= end).flatMap((f) => f.features),
-		});
+		open = open.filter((f) => f.index.byteEnd > start);
+		while (next < byStart.length && byStart[next].index.byteStart <= start) open.push(byStart[next++]);
+		segments.push({ text: decoder.decode(bytes.slice(start, end)), features: open.flatMap((f) => f.features) });
 	}
 
 	// Other facets inside a footnote's range split it into several segments.

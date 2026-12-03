@@ -55,7 +55,11 @@ export async function resolvePds(did: string): Promise<string> {
 	if (did.startsWith("did:plc:")) {
 		url = new URL(`${PLC_DIRECTORY}/${did}`);
 	} else if (did.startsWith("did:web:")) {
-		url = publicHttpsUrl(`https://${decodeURIComponent(did.slice("did:web:".length))}/.well-known/did.json`);
+		// atproto only uses hostname-level did:web, so nothing may follow the host:
+		// a percent-encoded "/", "?" or "#" would otherwise pick the request path.
+		const host = /^did:web:([a-zA-Z0-9.-]+)$/.exec(did)?.[1];
+		if (!host) throw new Error(`Unsupported did:web: ${did}`);
+		url = publicHttpsUrl(`https://${host}/.well-known/did.json`);
 	} else {
 		throw new Error(`Unsupported DID method: ${did}`);
 	}

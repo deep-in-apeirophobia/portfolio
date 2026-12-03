@@ -231,6 +231,14 @@ describe("roundTripsExactly", () => {
 		assert.equal(roundTripsExactly(fullBleed), false);
 	});
 
+	test("nested marks of one kind stay editable", () => {
+		const nested = convert("__foo __bar__ baz__ and *a *b* c*");
+		assert.deepEqual(nested, [
+			{ $type: "pub.leaflet.blocks.text", plaintext: "foo bar baz and a b c", facets: [facet(0, 11, "bold"), facet(16, 21, "italic")] },
+		]);
+		assert.equal(roundTripsExactly(nested), true);
+	});
+
 	test("rejects blocks the editor doesn't write", () => {
 		assert.equal(roundTripsExactly([...written, { $type: "pub.leaflet.blocks.math", tex: "x^2" }]), false);
 	});

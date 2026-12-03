@@ -232,14 +232,21 @@ function richText(nodes: PhrasingContent[], ctx: Context): RichText {
 	let plaintext = "";
 	let length = 0; // in bytes
 	const facets: Facet[] = [];
+	// Marks already applied around the current node. `__a __b__ c__` nests bold
+	// in bold; the inner one adds nothing, and markdown can't write it back.
+	const open = new Set<string>();
 
 	const append = (text: string) => {
 		plaintext += text;
 		length += byteLength(text);
 	};
 	const mark = (feature: FacetFeature, fill: () => void) => {
+		const key = markKey(feature);
+		if (open.has(key)) return fill();
 		const byteStart = length;
+		open.add(key);
 		fill();
+		open.delete(key);
 		if (length > byteStart) facets.push({ index: { byteStart, byteEnd: length }, features: [feature] });
 	};
 	const visit = (node: PhrasingContent) => {
@@ -357,7 +364,7 @@ export function roundTripsExactly(blocks: Block[]): boolean {
 }
 
 /** Deep equality for JSON values that ignores key order (the PDS returns keys in DAG-CBOR order). */
-function sameJson(a: unknown, b: unknown): boolean {
+export function sameJson(a: unknown, b: unknown): boolean {
 	if (a === b) return true;
 	if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
 	if (Array.isArray(a) !== Array.isArray(b)) return false;

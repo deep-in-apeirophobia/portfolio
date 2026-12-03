@@ -8,8 +8,8 @@ import type { ImageBlock } from "@/lib/blog/types";
 /** What the preview needs to show an image the markdown refers to by key. */
 export type PreviewImage = Pick<ImageBlock, "aspectRatio" | "width"> & { src: string };
 
-// Far above any real post; Next already caps an action's request body at 1 MB.
-const MAX_MARKDOWN = 200_000;
+// Well above a long post; Next already caps an action's request body at 1 MB.
+const MAX_MARKDOWN = 100_000;
 const MAX_IMAGES = 200;
 
 // Object URLs for images still in the browser, and the blog's media route for uploaded ones.

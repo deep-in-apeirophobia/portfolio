@@ -1,10 +1,10 @@
 // Reads and writes on the blog's repo, straight from the browser to the PDS.
 
-import { type Agent, lexToJson } from "@atproto/api";
+import { type Agent, ComAtprotoRepoGetRecord, lexToJson } from "@atproto/api";
 import { TID } from "@atproto/common-web";
 import { parseAtUri } from "@/lib/atproto";
 import { PUBLICATION_URI, isLeafletContent } from "@/lib/blog/data";
-import { blocksToPlaintext, roundTripsExactly, type EditorBlock } from "@/lib/blog/markdown";
+import { blocksToPlaintext, roundTripsExactly, sameJson, type EditorBlock } from "@/lib/blog/markdown";
 import type { BlobRef, Block, StandardDocument } from "@/lib/blog/types";
 
 const COLLECTION = "site.standard.document";
@@ -15,10 +15,11 @@ export type PostFields = { title: string; description: string; tags: string[]; b
 
 /**
  * Where a new post will go. A draft keeps the same key across publish
- * attempts, so retrying after a lost reply replaces the record the first
- * attempt may have written instead of adding a second post.
+ * attempts, and `attempted` holds what the last attempt wrote. A retry after a
+ * lost reply can then tell whether that write landed, instead of adding a
+ * second post or overwriting a change made since.
  */
-export type NewPostKey = { rkey: string; publishedAt: string };
+export type NewPostKey = { rkey: string; publishedAt: string; attempted?: StandardDocument };
 
 export function newPostKey(): NewPostKey {
 	return { rkey: TID.nextStr(), publishedAt: new Date().toISOString() };
@@ -81,19 +82,40 @@ export async function uploadImage(agent: Agent, file: Blob): Promise<BlobRef> {
  * keeps fields the editor doesn't manage (cover image, Bluesky post ref, …).
  */
 export async function savePost(agent: Agent, fields: PostFields, target: EditablePost | NewPostKey): Promise<EditablePost> {
+	if (!("cid" in target) && target.attempted) {
+		// The last attempt failed, but it may have been written before its reply was lost.
+		const stored = await getPost(agent, target.rkey);
+		if (stored) {
+			if (!sameJson(stored.record, JSON.parse(JSON.stringify(target.attempted)))) {
+				throw new Error("An earlier attempt published this post, and it has changed since. Open it from your posts to edit it.");
+			}
+			// It landed as sent: save over it like any edit, guarded by its CID.
+			return savePost(agent, fields, stored);
+		}
+	}
+
 	const existing = "cid" in target ? target : undefined;
 	const now = new Date().toISOString();
 	const rkey = target.rkey;
+	const oldContent = existing?.record.content;
+	const pageId = isLeafletContent(oldContent) ? oldContent.pages[0]?.id : undefined;
 	const record: StandardDocument = {
 		...existing?.record,
 		$type: "site.standard.document",
 		site: PUBLICATION_URI,
-		// The publication's url is the site root, which redirects /<rkey> to the post.
-		path: `/${rkey}`,
+		// The publication's url is the site root, which redirects /<rkey> to the
+		// post. An existing path stays, so links to the post keep working.
+		path: existing?.record.path ?? `/${rkey}`,
 		title: fields.title,
 		content: {
 			$type: "pub.leaflet.content",
-			pages: [{ $type: "pub.leaflet.pages.linearDocument", blocks: fields.blocks.map((block) => ({ block })) }],
+			pages: [
+				{
+					$type: "pub.leaflet.pages.linearDocument",
+					...(pageId ? { id: pageId } : {}),
+					blocks: fields.blocks.map((block) => ({ block })),
+				},
+			],
 		},
 		textContent: blocksToPlaintext(fields.blocks),
 		publishedAt: "cid" in target ? target.record.publishedAt : target.publishedAt,
@@ -105,15 +127,26 @@ export async function savePost(agent: Agent, fields: PostFields, target: Editabl
 	if (fields.tags.length > 0) record.tags = fields.tags;
 	else delete record.tags;
 
-	// putRecord for new posts too: with the draft's fixed key, a retry is idempotent.
-	const { data } = await agent.com.atproto.repo.putRecord({
-		repo: agent.assertDid,
-		collection: COLLECTION,
-		rkey,
-		record,
-		...(existing ? { swapRecord: existing.cid } : {}),
-	});
+	const write = { repo: agent.assertDid, collection: COLLECTION, rkey, record };
+	if ("cid" in target) {
+		const { data } = await agent.com.atproto.repo.putRecord({ ...write, swapRecord: target.cid });
+		return { rkey, cid: data.cid, record };
+	}
+	// Recorded before the write, so a retry can check whether this landed.
+	target.attempted = record;
+	const { data } = await agent.com.atproto.repo.createRecord(write);
 	return { rkey, cid: data.cid, record };
+}
+
+async function getPost(agent: Agent, rkey: string): Promise<EditablePost | undefined> {
+	try {
+		const { data } = await agent.com.atproto.repo.getRecord({ repo: agent.assertDid, collection: COLLECTION, rkey });
+		if (!data.cid) throw new Error(`The PDS returned ${rkey} without a CID`);
+		return { rkey, cid: data.cid, record: lexToJson(data.value) as StandardDocument };
+	} catch (err) {
+		if (err instanceof ComAtprotoRepoGetRecord.RecordNotFoundError) return undefined;
+		throw err;
+	}
 }
 
 export async function deletePost(agent: Agent, post: EditablePost): Promise<void> {

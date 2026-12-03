@@ -60,6 +60,11 @@ export function Editor() {
 	const [images, setImages] = useState<Map<string, DraftImage>>(new Map());
 	const lastImage = useRef(0);
 	const [post, setPost] = useState<EditablePost>();
+	// The post open now, for async work that finishes after the user moved on.
+	const openPost = useRef(post);
+	useEffect(() => {
+		openPost.current = post;
+	}, [post]);
 	// A new draft's record key, kept across publish attempts (see NewPostKey).
 	const newKey = useRef<NewPostKey>(undefined);
 	const [posts, setPosts] = useState<EditablePost[]>();
@@ -258,8 +263,8 @@ export function Editor() {
 		setStatus({ kind: "busy", message: "Deleting…" });
 		try {
 			await deletePost(agent, target);
-			// The draft stays, as an unpublished copy.
-			if (post?.rkey === target.rkey) {
+			// The draft stays, as an unpublished copy, if it's still the one deleted.
+			if (openPost.current?.rkey === target.rkey) {
 				setPost(undefined);
 				setDirty(true);
 			}

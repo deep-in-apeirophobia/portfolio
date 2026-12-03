@@ -302,8 +302,9 @@ export function Editor() {
 		} finally {
 			setBusy(undefined);
 		}
-		setPost(latest);
-		// The newer version may have dropped some of these images, and the PDS their blobs.
+		// The newer version may have dropped some of these images, and the PDS
+		// their blobs. The open post only becomes the saved one if this succeeds;
+		// after a failure, Save conflicts again and offers this again.
 		await publish(latest, { reupload: true });
 	}
 

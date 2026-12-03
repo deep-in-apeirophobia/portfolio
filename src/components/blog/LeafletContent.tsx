@@ -22,7 +22,8 @@ import { safeHref } from "./links";
 import { RichText } from "./RichText";
 import { StandardSiteCard } from "./StandardSiteCard";
 
-type Ctx = { pages: Page[] };
+/** `open` holds the ids of the pages being rendered around this point. */
+type Ctx = { pages: Page[]; open: string[] };
 
 const ALIGNMENT: Record<string, string> = {
 	textAlignLeft: "text-left",
@@ -44,7 +45,7 @@ function isEmptyText(block: Block): boolean {
 export async function LeafletContent({ content }: { content: Content }) {
 	const pages = await getLeafletPages(content);
 	if (pages.length === 0) return null;
-	const ctx: Ctx = { pages };
+	const ctx: Ctx = { pages, open: [] };
 
 	// Canvases embedded inline aren't separate pages to the reader.
 	const embedded = new Set<string>();
@@ -70,7 +71,8 @@ export async function LeafletContent({ content }: { content: Content }) {
 	);
 }
 
-function PageView({ page, ctx }: { page: Page; ctx: Ctx }) {
+function PageView({ page, ctx: outer }: { page: Page; ctx: Ctx }) {
+	const ctx = page.id ? { ...outer, open: [...outer.open, page.id] } : outer;
 	if (page.$type === "pub.leaflet.pages.canvas") return <CanvasView page={page} ctx={ctx} />;
 	return <LinearView page={page} ctx={ctx} />;
 }
@@ -223,7 +225,8 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 
 		case "pub.leaflet.blocks.embeddedCanvas": {
 			const canvas = ctx.pages.find((p) => p.id === b.id);
-			if (!canvas) return null;
+			// A canvas that embeds itself, directly or through others, would render forever.
+			if (!canvas || ctx.open.includes(b.id)) return null;
 			return (
 				<div
 					id={`page-${b.id}`}
@@ -323,7 +326,7 @@ function ImageFigure({ block }: { block: ImageBlock }) {
 function List({ list, ordered }: { list: UnorderedListBlock | OrderedListBlock; ordered: boolean }) {
 	const items = list.children ?? [];
 	const className = `my-4 space-y-1.5 pl-6 marker:text-stone-500 ${ordered ? "list-decimal" : "list-disc"}`;
-	const children = items.map((item, i) => <ListEntry key={i} item={item} />);
+	const children = items.map((item, i) => <ListEntry key={i} item={item} ordered={ordered} />);
 	if (ordered) {
 		return (
 			<ol start={"startIndex" in list ? list.startIndex : undefined} className={className}>
@@ -334,7 +337,9 @@ function List({ list, ordered }: { list: UnorderedListBlock | OrderedListBlock; 
 	return <ul className={className}>{children}</ul>;
 }
 
-function ListEntry({ item }: { item: ListItem }) {
+function ListEntry({ item, ordered }: { item: ListItem; ordered: boolean }) {
+	// `children` is a sublist of the same kind as the list this item is in.
+	const Sublist = ordered ? "ol" : "ul";
 	const content = item.content;
 	const checkbox =
 		typeof item.checked === "boolean" ? (
@@ -354,11 +359,11 @@ function ListEntry({ item }: { item: ListItem }) {
 			{checkbox}
 			{body}
 			{item.children && item.children.length > 0 && (
-				<ul className="mt-1.5 list-disc space-y-1.5 pl-6">
+				<Sublist className={`mt-1.5 space-y-1.5 pl-6 ${ordered ? "list-decimal" : "list-disc"}`}>
 					{item.children.map((child, i) => (
-						<ListEntry key={i} item={child} />
+						<ListEntry key={i} item={child} ordered={ordered} />
 					))}
-				</ul>
+				</Sublist>
 			)}
 			{item.orderedListChildren && <List list={item.orderedListChildren} ordered />}
 			{item.unorderedListChildren && <List list={item.unorderedListChildren} ordered={false} />}

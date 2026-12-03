@@ -44,7 +44,7 @@ export async function listPosts(): Promise<Post[]> {
 		revalidate: REVALIDATE_SECONDS,
 	});
 	return records
-		.filter((r) => r.value.site === PUBLICATION_URI && typeof r.value.title === "string")
+		.filter((r) => isPublished(r.value))
 		.map(toPost)
 		.sort((a, b) => Date.parse(b.record.publishedAt) - Date.parse(a.record.publishedAt));
 }
@@ -55,8 +55,18 @@ export async function getPost(rkey: string): Promise<Post | null> {
 		{ did: BLOG_DID, collection: "site.standard.document", rkey },
 		{ revalidate: REVALIDATE_SECONDS },
 	);
-	if (!envelope || envelope.value.site !== PUBLICATION_URI) return null;
+	if (!envelope || !isPublished(envelope.value)) return null;
 	return toPost(envelope);
+}
+
+/** A document in this publication with the fields every page relies on. */
+function isPublished(record: StandardDocument): boolean {
+	return (
+		record.site === PUBLICATION_URI &&
+		typeof record.title === "string" &&
+		typeof record.publishedAt === "string" &&
+		!Number.isNaN(Date.parse(record.publishedAt))
+	);
 }
 
 export function isLeafletContent(content: StandardDocument["content"]): content is LeafletContent {
@@ -90,8 +100,9 @@ export function canonicalUrl(publication: Publication, post: Post): string {
 	return `${publication.url.replace(/\/$/, "")}${post.record.path ?? `/${post.rkey}`}`;
 }
 
+/** A short date, or "" when the record's date doesn't parse (embedded records come from anyone). */
 export function formatDate(iso: string): string {
-	return new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(
-		new Date(iso),
-	);
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return "";
+	return new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(date);
 }

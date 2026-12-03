@@ -6,7 +6,8 @@ const THEME = "vitesse-dark";
 function resolveLanguage(language: string | undefined): BundledLanguage | undefined {
 	const id = language?.trim().toLowerCase();
 	if (!id) return undefined;
-	if (id in bundledLanguages) return id as BundledLanguage;
+	// Own keys only: `in` would also accept inherited names like "constructor".
+	if (Object.hasOwn(bundledLanguages, id)) return id as BundledLanguage;
 	// Leaflet stores display names in some versions ("TypeScript", "C++").
 	const byName = bundledLanguagesInfo.find((l) => l.name.toLowerCase() === id || l.aliases?.includes(id));
 	return byName?.id as BundledLanguage | undefined;

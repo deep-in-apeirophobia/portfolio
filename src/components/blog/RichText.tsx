@@ -5,7 +5,14 @@ import { safeHref } from "./links";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-type Segment = { text: string; features: FacetFeature[] };
+const FOOTNOTE = "pub.leaflet.richtext.facet#footnote";
+
+type Segment = {
+	text: string;
+	features: FacetFeature[];
+	/** Set on the last segment a footnote covers, which is where its marker goes. */
+	footnoteEnd?: FacetFeature;
+};
 
 /**
  * Splits text at every facet boundary. Facet offsets count UTF-8 bytes, not
@@ -37,6 +44,14 @@ function segment(plaintext: string, facets: Facet[] = []): Segment[] {
 			features: valid.filter((f) => f.index.byteStart <= start && f.index.byteEnd >= end).flatMap((f) => f.features),
 		});
 	}
+
+	// Other facets inside a footnote's range split it into several segments.
+	// Segments share the feature objects, so the footnote ends where the next
+	// segment stops carrying the same object.
+	segments.forEach((seg, i) => {
+		const footnote = seg.features.find((f) => f.$type === FOOTNOTE);
+		if (footnote && !segments[i + 1]?.features.includes(footnote)) seg.footnoteEnd = footnote;
+	});
 	return segments;
 }
 
@@ -58,7 +73,7 @@ function linkTarget(features: FacetFeature[]): string | undefined {
 	return undefined;
 }
 
-function styled(text: string, features: FacetFeature[], key: number): ReactNode {
+function styled({ text, features, footnoteEnd: footnote }: Segment, key: number): ReactNode {
 	let node: ReactNode = text;
 	if (has(features, "code")) {
 		node = <code className="rounded bg-stone-800 px-1.5 py-0.5 font-mono text-[0.875em] text-stone-100">{node}</code>;
@@ -72,7 +87,6 @@ function styled(text: string, features: FacetFeature[], key: number): ReactNode 
 	const id = features.find((f) => f.$type === "pub.leaflet.richtext.facet#id");
 	if (id && "id" in id && id.id) node = <span id={id.id}>{node}</span>;
 
-	const footnote = features.find((f) => f.$type === "pub.leaflet.richtext.facet#footnote");
 	if (footnote && "contentPlaintext" in footnote) {
 		node = (
 			<>
@@ -103,7 +117,7 @@ export function RichText({ plaintext, facets }: { plaintext: string; facets?: Fa
 	return (
 		<>
 			{groups.map((group, i) => {
-				const children = group.segments.map((seg, j) => styled(seg.text, seg.features, j));
+				const children = group.segments.map((seg, j) => styled(seg, j));
 				if (!group.href) return <span key={i}>{children}</span>;
 				const external = /^https?:/.test(group.href);
 				return (

@@ -78,7 +78,7 @@ const Menu = () => {
 						initial={{ width: 0}}
 						animate={{ width: 'auto'}}
 						exit={{ width: 0}}
-						className="flex gap-8 px-8"
+						className="flex gap-4 px-4 md:gap-8 md:px-8"
 					>
 						<motion.div
 							className="text-nowrap"

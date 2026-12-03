@@ -7,6 +7,7 @@ import { safeHref } from "@/components/blog/links";
 import {
 	BLOG_PATH,
 	SITE_URL,
+	SUBSCRIBE_URL,
 	formatDate,
 	getPost,
 	getPublication,
@@ -104,16 +105,24 @@ export default async function PostPage({ params }: Params) {
 				<Link href={BLOG_PATH} className="text-stone-400 transition-colors hover:text-stone-100">
 					← All posts
 				</Link>
-				{discussion && (
+				<div className="flex flex-wrap gap-6">
+					{discussion && (
+						<a
+							href={discussion}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
+						>
+							Discuss on Bluesky
+						</a>
+					)}
 					<a
-						href={discussion}
-						target="_blank"
-						rel="noopener noreferrer"
+						href={SUBSCRIBE_URL}
 						className="text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
 					>
-						Discuss on Bluesky
+						Subscribe
 					</a>
-				)}
+				</div>
 			</footer>
 		</article>
 	);

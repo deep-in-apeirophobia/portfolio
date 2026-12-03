@@ -1,4 +1,4 @@
-FROM node:20-alpine3.20 as base
+FROM node:22-alpine3.23 as base
 
 ARG SENTRY_AUTH_TOKEN
 ENV SENTRY_AUTH_TOKEN ${SENTRY_AUTH_TOKEN}
@@ -19,7 +19,7 @@ COPY . .
 
 RUN npm run build
 
-FROM node:20-alpine3.20 as release
+FROM node:22-alpine3.23 as release
 
 WORKDIR /app
 

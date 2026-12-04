@@ -1,0 +1,23 @@
+import { twMerge } from "tailwind-merge";
+import { PRIMARY_EMAIL } from "@/lib/contact";
+
+type EmailButtonProps = {
+	children?: React.ReactNode,
+	className?: string,
+}
+
+export default function EmailButton({ children = "Email me", className }: EmailButtonProps) {
+	return (
+		<a
+			href={`mailto:${PRIMARY_EMAIL}`}
+			className={twMerge(
+				"inline-flex min-h-12 items-center gap-3 rounded-full bg-indigo-600 px-6 text-lg font-medium text-white",
+				"transition-colors duration-200 ease-out hover:bg-indigo-500 active:bg-indigo-700",
+				className,
+			)}
+		>
+			{children}
+			<span className="text-sm font-normal text-indigo-100">{PRIMARY_EMAIL}</span>
+		</a>
+	)
+}

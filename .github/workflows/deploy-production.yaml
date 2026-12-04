@@ -1,4 +1,4 @@
-name: Build and Deploy to K8s stagign
+name: Build and Deploy to K8s production
 
 on:
   push:
@@ -77,6 +77,6 @@ jobs:
       - name: Deploy to Kubernetes
         run: |
           kubectl config use-context portfolio-ctx
-          helm upgrade -n portfolio -f ./k8s/values/prod.yaml --set image.tag="${{ steps.get_image_tag.outputs.image_tag }}"  atrin-portfolio ./k8s/portfolio/
+          helm upgrade --install -n portfolio -f ./k8s/values/prod.yaml --set image.tag="${{ steps.get_image_tag.outputs.image_tag }}"  atrin-portfolio ./k8s/portfolio/
 
 

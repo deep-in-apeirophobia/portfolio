@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 type DimensionData = {
 	width: number,
@@ -8,33 +8,29 @@ type DimensionData = {
 	fake?: boolean
 }
 
-const getWindowDimensions = (): DimensionData => {
-	if (!window) return { width: 1000, height: 1000, fake: true }
+const SERVER_ONLY_DIMENSIONS = { width: 1000, height: 1000, fake: true }
+
+let snapshot: DimensionData = SERVER_ONLY_DIMENSIONS;
+
+const getServerSnapshot = () => SERVER_ONLY_DIMENSIONS;
+
+const getSnapshot = () => {
 	const { innerWidth: width, innerHeight: height } = window;
-	return { width, height }
+
+	if (snapshot.fake ||
+		width !== snapshot.width ||
+		height !== snapshot.height)
+		snapshot = { width, height }
+
+	return snapshot
 }
 
-const useWindowDimensions = () => {
-	const [dimensions, setDimensions] = useState<DimensionData>({ width: 1000, height: 1000, fake: true })
-
-	useEffect(() => {
-		setDimensions((d) => {
-			if (d.fake) 
-				return getWindowDimensions()
-			return d
-		})
-		const listener = () => {
-			setDimensions(getWindowDimensions());
-		}
-
-		window.addEventListener('resize', listener)
-
-		return () => {
-			window.removeEventListener('resize', listener)
-		}
-	}, [])
-
-	return dimensions
+const subscribe = (onChange: () => void) => {
+	window.addEventListener('resize', onChange);
+	return () => window.removeEventListener('resize', onChange);
 }
+
+const useWindowDimensions = () => useSyncExternalStore(
+	subscribe, getSnapshot, getServerSnapshot);
 
 export default useWindowDimensions;

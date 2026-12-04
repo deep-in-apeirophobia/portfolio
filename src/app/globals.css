@@ -92,3 +92,59 @@ body {
   cursor: default;
 }
 
+.page-loader {
+	animation: page-loader-failsafe 400ms ease-out 8s forwards;
+}
+
+.page-loader[data-state="leaving"] {
+	animation: none;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 500ms ease-out;
+}
+
+.page-loader-mark {
+	animation: page-loader-appear 300ms ease-out 400ms both;
+}
+
+.page-loader-mark line {
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+	animation: page-loader-draw 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes page-loader-failsafe {
+	to {
+		opacity: 0;
+		visibility: hidden;
+	}
+}
+
+@keyframes page-loader-appear {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes page-loader-draw {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+@keyframes page-loader-tint {
+	to {
+		stop-color: var(--tint);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.page-loader-mark line {
+		animation: none;
+		stroke-dashoffset: 0;
+	}
+
+	.page-loader-mark stop {
+		animation: page-loader-tint 1.4s ease-in-out infinite alternate;
+	}
+}

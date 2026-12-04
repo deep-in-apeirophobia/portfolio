@@ -1,8 +1,9 @@
 import Chip from "@/components/chip";
 import FooterGraphic from "@/components/FooterGraphic";
-import HeaderBG from "@/components/HeaderBg";
 import ProfileBadge from "@/components/ProfileBadge";
 import { Project } from "@/components/Project";
+import HeroCopy from "@/components/HeroCopy";
+import HeroLoom from "@/components/string-art/HeroLoom";
 import type { Project as ProjectType } from '@/types/project'
 
 const TECH_FOOTER = ["React", "Vue", "Django", "FastAPI", "Go", "Python", "Docker", "Kubernetes"]
@@ -73,38 +74,9 @@ export default function Home() {
   return (
     <div className="w-full bg-stone-950 ">
 			<ProfileBadge />
-			<main className="w-full h-screen relative">
-				<HeaderBG />
-
-				<div className="w-full h-full p-12 md:py-[200px] md:px-[50px] 2xl:px-[150px] grid grid-cols-1 md:grid-cols-12 xl:grid-cols-12 grid-rows-12 md:grid-rows-6 gap-2">
-						<h1 className="max-md:z-20 text-6xl lg:text-7xl grid grid-cols-12 grid-rows-8 md:grid-rows-6 col-start-1 col-end-11 row-start-3 row-end-10 lg:col-start-2 xl:col-start-3 lg:col-end-12 xl:col-end-9 md:row-start-1 md:row-end-4 gap-3 md:gap-0 lg:min-h-[330px]">
-							<span className="">
-								Build
-							</span>
-							<span className="row-start-2 md:col-start-5 md:row-start-1 -translate-x-6">
-								VIBRANT,{' '}
-							</span>
-							<span className="font-bold [font-family:var(--font-space-grotesk)] col-start-3 row-start-3 md:row-start-2 md:translate-y-3">
-								FAST,
-							</span>
-							<span className="col-start-4 row-start-4 md:row-start-3 -translate-x-6 md:translate-y-5">
-								and
-							</span>
-							<span className="col-start-1 md:col-start-6 row-start-5 md:row-start-4 md:-translate-y-[45%]">
-								SCALABLE
-							</span>
-							<span className="col-start-2 max-md:row-start-6 md:row-start-5 md:-translate-y-[50%]">
-								WebApps 
-							</span>
-							<span className="col-start-3 col-span-10 row-start-7 md:row-start-5 md:col-start-8 md:col-span-5 md:-translate-x-6 translate-y-4 md:-translate-y-[20%] text-nowrap">
-								with ME
-							</span>
-						</h1>
-						<h3 className="max-md:z-20 max-md:col-span-10 col-start-2 row-start-11 md:col-start-6 md:col-end-11 md:row-start-4 text-3xl md:text-4xl self-center lg:min-h-[80px]">
-							I&apos;m the Fullstack Dev you need <br className="max-md:hidden"/>
-							<span className="md:mx-12"/> to guide you in your journey
-						</h3>
-				</div>
+			<main aria-labelledby="hero-title" className="relative flex min-h-svh w-full items-center overflow-hidden">
+				<HeroLoom />
+				<HeroCopy className="relative z-10 w-full max-w-6xl px-8 pt-32 pb-24 md:px-20 2xl:px-[150px]" />
 			</main>
 
 			<section id="projects" className="py-12 flex flex-col gap-12">

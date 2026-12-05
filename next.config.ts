@@ -2,7 +2,12 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-	/* config options here */
+	// Next 16 raised the optimized-image cache TTL to 4 hours and dropped 16 from imageSizes;
+	// keep the Next 15 defaults so cached images and srcsets stay as they were.
+	images: {
+		minimumCacheTTL: 60,
+		imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+	},
 	async rewrites() {
 		return [
 			{

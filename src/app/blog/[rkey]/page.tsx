@@ -55,7 +55,7 @@ export default async function PostPage({ params }: Params) {
 		record.updatedAt && record.updatedAt.slice(0, 10) !== record.publishedAt.slice(0, 10) ? formatDate(record.updatedAt) : "";
 
 	return (
-		<article className="mx-auto w-full max-w-[44rem] px-6 pb-28 pt-36 md:pt-44">
+		<article className="mx-auto w-full max-w-176 px-6 pb-28 pt-36 md:pt-44">
 			{/* standard.site verification: ties this page back to its record. React hoists it into <head>. */}
 			<link rel="site.standard.document" href={post.uri} />
 
@@ -67,7 +67,7 @@ export default async function PostPage({ params }: Params) {
 			</Link>
 
 			<header className="mb-12 mt-8">
-				<h1 className="text-balance text-4xl font-bold leading-tight text-stone-50 md:text-5xl [font-family:var(--font-space-grotesk)]">
+				<h1 className="text-balance text-4xl font-bold leading-tight text-stone-50 md:text-5xl md:leading-none [font-family:var(--font-space-grotesk)]">
 					{record.title}
 				</h1>
 				{record.description && (

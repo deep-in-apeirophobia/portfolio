@@ -10,6 +10,14 @@ Sentry.init({
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
   tracesSampleRate: 1,
 
+  // Sentry 11 collects user info, cookies and HTTP bodies unless told otherwise.
+  // Keep the v8 behaviour (sendDefaultPii off): none of those leave the app.
+  dataCollection: {
+    userInfo: false,
+    cookies: false,
+    httpBodies: [],
+  },
+
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
 });

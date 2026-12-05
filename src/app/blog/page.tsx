@@ -46,7 +46,7 @@ export default async function BlogIndex() {
 						<li key={post.uri} className="border-t border-stone-800/80 last:border-b">
 							<Link
 								href={postUrl(post)}
-								className="group grid gap-x-8 gap-y-2 py-7 outline-none md:grid-cols-[7.5rem_1fr] focus-visible:bg-stone-900/60"
+								className="group grid gap-x-8 gap-y-2 py-7 outline-hidden md:grid-cols-[7.5rem_1fr] focus-visible:bg-stone-900/60"
 							>
 								<time dateTime={post.record.publishedAt} className="pt-1.5 font-mono text-xs tabular-nums text-stone-500">
 									{formatDate(post.record.publishedAt)}

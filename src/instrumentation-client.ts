@@ -1,5 +1,4 @@
-// This file configures the initialization of Sentry on the client.
-// The config you add here will be used whenever a users loads a page in their browser.
+// Sentry for the browser. Next.js runs this file before the app hydrates.
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
@@ -23,6 +22,17 @@ Sentry.init({
   // Define how likely Replay events are sampled when an error occurs.
   replaysOnErrorSampleRate: 1.0,
 
+  // Sentry 11 collects user info, cookies and HTTP bodies unless told otherwise.
+  // Keep the v8 behaviour (sendDefaultPii off): none of those leave the app.
+  dataCollection: {
+    userInfo: false,
+    cookies: false,
+    httpBodies: [],
+  },
+
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
 });
+
+// Lets Sentry trace client-side navigations in the App Router.
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

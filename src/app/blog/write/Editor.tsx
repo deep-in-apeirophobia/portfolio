@@ -31,7 +31,7 @@ import { type Auth, errorMessage, useAuth } from "./useAuth";
 const DrawingDialog = dynamic(() => import("./DrawingDialog"), {
 	ssr: false,
 	loading: () => (
-		<div className="fixed inset-0 z-[100] grid place-items-center bg-stone-950 text-stone-400">Loading Excalidraw…</div>
+		<div className="fixed inset-0 z-100 grid place-items-center bg-stone-950 text-stone-400">Loading Excalidraw…</div>
 	),
 });
 
@@ -97,6 +97,8 @@ export function Editor() {
 	}, [agent]);
 
 	useEffect(() => {
+		// Loads posts from the PDS when the session changes; setting state from that load is the point.
+		// eslint-disable-next-line react-hooks/set-state-in-effect
 		void refreshPosts();
 	}, [refreshPosts]);
 
@@ -436,21 +438,21 @@ export function Editor() {
 					placeholder="Title"
 					value={fields.title}
 					onChange={(e) => update("title", e.target.value)}
-					className="w-full bg-transparent text-4xl font-bold leading-tight text-stone-50 outline-none placeholder:text-stone-700 md:text-5xl"
+					className="w-full bg-transparent text-4xl font-bold leading-tight text-stone-50 outline-hidden placeholder:text-stone-700 md:text-5xl md:leading-none"
 				/>
 				<input
 					aria-label="Description"
 					placeholder="Description (optional)"
 					value={fields.description}
 					onChange={(e) => update("description", e.target.value)}
-					className="mt-4 w-full bg-transparent text-xl text-stone-400 outline-none placeholder:text-stone-700"
+					className="mt-4 w-full bg-transparent text-xl text-stone-400 outline-hidden placeholder:text-stone-700"
 				/>
 				<input
 					aria-label="Tags"
 					placeholder="tags, comma separated"
 					value={fields.tags}
 					onChange={(e) => update("tags", e.target.value)}
-					className="mt-4 w-full bg-transparent font-mono text-xs text-stone-400 outline-none placeholder:text-stone-700"
+					className="mt-4 w-full bg-transparent font-mono text-xs text-stone-400 outline-hidden placeholder:text-stone-700"
 				/>
 
 				<div className="mt-8 flex flex-wrap items-center justify-between gap-2 rounded-t-lg border border-b-0 border-stone-800 px-2 py-2">
@@ -463,7 +465,7 @@ export function Editor() {
 						</Button>
 					</div>
 					<div className="flex gap-2">
-						<label className="cursor-pointer rounded-full border border-stone-700 px-4 py-1.5 text-sm font-medium text-stone-200 transition-colors hover:border-stone-500 hover:bg-stone-900 focus-within:outline focus-within:outline-2 focus-within:outline-indigo-400">
+						<label className="cursor-pointer rounded-full border border-stone-700 px-4 py-1.5 text-sm font-medium text-stone-200 transition-colors hover:border-stone-500 hover:bg-stone-900 focus-within:outline-solid focus-within:outline-2 focus-within:outline-indigo-400">
 							Add image
 							<input
 								type="file"
@@ -500,10 +502,10 @@ export function Editor() {
 							e.preventDefault();
 							void addFiles(files);
 						}}
-						className="block min-h-[28rem] w-full resize-y rounded-b-lg border border-stone-800 bg-stone-900/60 p-4 font-mono text-sm leading-relaxed text-stone-200 outline-none placeholder:text-stone-600 focus:border-indigo-500/60"
+						className="block min-h-112 w-full resize-y rounded-b-lg border border-stone-800 bg-stone-900/60 p-4 font-mono text-sm leading-relaxed text-stone-200 outline-hidden placeholder:text-stone-600 focus:border-indigo-500/60"
 					/>
 				) : (
-					<div className="min-h-[28rem] rounded-b-lg border border-stone-800 px-6 py-8">
+					<div className="min-h-112 rounded-b-lg border border-stone-800 px-6 py-8">
 						<h2 className="text-balance text-4xl font-bold leading-tight text-stone-50">{fields.title || "Untitled"}</h2>
 						{fields.description && <p className="mt-4 text-xl leading-relaxed text-stone-400">{fields.description}</p>}
 						<div className="mt-10 text-lg leading-relaxed">{preview ?? <p className="text-stone-500">Rendering…</p>}</div>

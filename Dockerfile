@@ -17,6 +17,9 @@ RUN yarn install
 
 COPY . .
 
+# next build stopped running ESLint in Next 16, so lint explicitly to keep the gate.
+RUN npm run lint
+
 RUN npm run build
 
 FROM node:22-alpine3.23 as release

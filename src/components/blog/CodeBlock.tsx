@@ -32,7 +32,7 @@ export async function CodeBlock({ code, language }: { code: string; language?: s
 				<CopyButton text={code} />
 			</figcaption>
 			<div
-				className="overflow-x-auto px-4 py-4 font-mono text-sm leading-relaxed [&_pre]:!bg-transparent [&_pre]:outline-none"
+				className="overflow-x-auto px-4 py-4 font-mono text-sm leading-relaxed [&_pre]:bg-transparent! [&_pre]:outline-hidden"
 				dangerouslySetInnerHTML={{ __html: html }}
 			/>
 		</figure>

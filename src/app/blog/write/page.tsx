@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { Editor } from "./Editor";
+// The preview action (./actions) returns server-rendered posts, and code blocks in them use this
+// client component. Turbopack only lists client components a page's own server tree imports in
+// the page's client manifest, so without this import a preview with a code block crashes.
+import "@/components/blog/CopyButton";
 
 export const metadata: Metadata = {
 	title: "Write · Atrin Hojjat",

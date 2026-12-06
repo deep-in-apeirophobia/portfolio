@@ -20,6 +20,11 @@ Sentry.init({
     httpBodies: [],
   },
 
+  // Sentry 11 appends the hostname to "Failed to fetch"-style errors in place, and the
+  // editor shows those messages. Add it only to Sentry's events, so the app sees the
+  // same text it did on v8.
+  enhanceFetchErrorMessages: "report-only",
+
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
 });

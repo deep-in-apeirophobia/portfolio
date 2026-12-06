@@ -23,7 +23,8 @@ Sentry.init({
   replaysOnErrorSampleRate: 1.0,
 
   // Sentry 11 collects user info, cookies and HTTP bodies unless told otherwise.
-  // Keep the v8 behaviour (sendDefaultPii off): none of those leave the app.
+  // Keep all three out of events. This is stricter than v8, which attached request
+  // cookies and bodies to server events.
   dataCollection: {
     userInfo: false,
     cookies: false,

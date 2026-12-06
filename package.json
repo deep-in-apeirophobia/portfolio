@@ -2,6 +2,7 @@
   "name": "portfolio",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@11.18.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,7 +11,7 @@
     "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@atproto/api": "^0.33.0",
+    "@atproto/api": "^0.33.1",
     "@atproto/common-web": "^0.5.21",
     "@atproto/oauth-client-browser": "^0.5.21",
     "@excalidraw/excalidraw": "0.18.1",
@@ -27,8 +28,8 @@
     "motion": "^15.0.1",
     "next": "16.5.0",
     "perfect-freehand": "^1.2.3",
-    "posthog-js": "^1.457.10",
-    "posthog-node": "^6.6.0",
+    "posthog-js": "^1.457.11",
+    "posthog-node": "^6.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "shiki": "^4.6.0",
@@ -45,6 +46,6 @@
     "eslint-config-next": "16.5.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "~6.0.3"
   }
 }

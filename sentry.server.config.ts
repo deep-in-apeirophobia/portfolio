@@ -10,6 +10,20 @@ Sentry.init({
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
   tracesSampleRate: 1,
 
+  // Sentry 11 collects user info, cookies and HTTP bodies unless told otherwise.
+  // Keep all three out of events. This is stricter than v8, which attached request
+  // cookies and bodies to server events.
+  dataCollection: {
+    userInfo: false,
+    cookies: false,
+    httpBodies: [],
+  },
+
+  // Sentry 11 appends the hostname to "Failed to fetch"-style errors in place, and the
+  // editor shows those messages. Add it only to Sentry's events, so the app sees the
+  // same text it did on v8.
+  enhanceFetchErrorMessages: "report-only",
+
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
 });

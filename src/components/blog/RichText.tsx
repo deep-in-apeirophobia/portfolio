@@ -80,13 +80,13 @@ function linkTarget(features: FacetFeature[]): string | undefined {
 function styled({ text, features, footnoteEnd: footnote }: Segment, key: number): ReactNode {
 	let node: ReactNode = text;
 	if (has(features, "code")) {
-		node = <code className="rounded bg-stone-800 px-1.5 py-0.5 font-mono text-[0.875em] text-stone-100">{node}</code>;
+		node = <code className="rounded-sm bg-stone-800 px-1.5 py-0.5 font-mono text-[0.875em] text-stone-100">{node}</code>;
 	}
 	if (has(features, "bold")) node = <strong className="font-semibold text-stone-50">{node}</strong>;
 	if (has(features, "italic")) node = <em>{node}</em>;
 	if (has(features, "underline")) node = <u className="underline-offset-4">{node}</u>;
 	if (has(features, "strikethrough")) node = <s>{node}</s>;
-	if (has(features, "highlight")) node = <mark className="rounded-sm bg-indigo-500/30 px-0.5 text-inherit">{node}</mark>;
+	if (has(features, "highlight")) node = <mark className="rounded-xs bg-indigo-500/30 px-0.5 text-inherit">{node}</mark>;
 
 	const id = features.find((f) => f.$type === "pub.leaflet.richtext.facet#id");
 	if (id && "id" in id && id.id) node = <span id={id.id}>{node}</span>;

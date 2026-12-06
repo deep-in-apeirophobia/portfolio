@@ -43,7 +43,7 @@ export default function HeaderBG() {
 					</clipPath>
 				</defs>
 			</svg>
-			<div className="absolute inset-0 overflow-hidden header-bg bg-gradient-to-b from-neutral-700 to-80% md:to-90% to-stone-950" ref={bgRef}>
+			<div className="absolute inset-0 overflow-hidden header-bg bg-linear-to-b/srgb from-neutral-700 to-80% md:to-90% to-stone-950" ref={bgRef}>
 				<motion.div
 					ref={circleRef}
 					style={{
@@ -52,8 +52,8 @@ export default function HeaderBG() {
 						x, y
 					}}
 
-					className="bg-gradient-to-r from-purple-400 via-pink-500 to-red-500 absolute
-										 rounded-full blur-3xl opacity-70 -translate-x-1/2 -translate-y-1/2 "
+					className="bg-linear-to-r/srgb from-purple-400 via-pink-500 to-red-500 absolute
+										 rounded-full blur-3xl opacity-70"
 				/>
 			</div>
 		</>

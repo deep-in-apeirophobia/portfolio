@@ -109,7 +109,7 @@ export function LoadingScreenOverlay({
 }: { phase: Phase, onHidden: () => void }) {
 	return (
 		<div
-			className="page-loader fixed inset-0 z-[10000] grid place-items-center bg-stone-950"
+			className="page-loader fixed inset-0 z-10000 grid place-items-center bg-stone-950"
 			role="status"
 			data-state={phase}
 			aria-hidden={phase !== 'loading'}

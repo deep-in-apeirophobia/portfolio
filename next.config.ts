@@ -28,7 +28,8 @@ const nextConfig: NextConfig = {
 		return [
 			// The Leaflet publication's url is https://atrin.dev and each post's
 			// standard.site path is "/<rkey>", so canonical post URLs land on the
-			// site root. Send any TID-shaped root path to the blog route.
+			// site root. Send any TID-shaped root path to the blog route, which
+			// then redirects to the post's /blog/<slug>-<rkey> URL.
 			{
 				source: "/:rkey([234567abcdefghij][234567abcdefghijklmnopqrstuvwxyz]{12})",
 				destination: "/blog/:rkey",

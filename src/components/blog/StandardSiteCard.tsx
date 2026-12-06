@@ -17,7 +17,7 @@ async function resolve(uri: string): Promise<{ href?: string; title?: string; de
 	const { site, path, title, description } = doc.value;
 
 	// A post in this blog links to its page here instead of the canonical URL.
-	if (site === PUBLICATION_URI) return { href: postUrl({ uri, rkey: at.rkey, record: doc.value }), title, description };
+	if (site === PUBLICATION_URI) return { href: postUrl({ rkey: at.rkey, record: doc.value }), title, description };
 
 	let base: string | undefined = site;
 	if (site?.startsWith("at://")) {

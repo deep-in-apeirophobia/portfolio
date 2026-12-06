@@ -7,7 +7,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 // The preview's code blocks render this client component. A server action's
 // result can only use client components the page already bundles.
 import "@/components/blog/CopyButton";
-import { BLOG_PATH, formatDate, mediaUrl } from "@/lib/blog/data";
+import { formatDate, mediaUrl, postUrl } from "@/lib/blog/data";
 import { blocksToMarkdown, imageUrls, markdownToBlocks } from "@/lib/blog/markdown";
 import { type PreviewImage, renderPreview } from "./actions";
 import type { Drawing } from "./DrawingDialog";
@@ -263,7 +263,7 @@ export function Editor() {
 			});
 			setPost(saved);
 			if (revision.current === startedAt) setDirty(false);
-			setStatus({ kind: "published", href: `${BLOG_PATH}/${saved.rkey}` });
+			setStatus({ kind: "published", href: postUrl(saved) });
 			void refreshPosts();
 		} catch (err) {
 			setStatus(
@@ -419,7 +419,7 @@ export function Editor() {
 						{post ? (
 							<>
 								Editing a published post ·{" "}
-								<Link href={`${BLOG_PATH}/${post.rkey}`} className="text-indigo-300 hover:text-indigo-200" target="_blank">
+								<Link href={postUrl(post)} className="text-indigo-300 hover:text-indigo-200" target="_blank">
 									view
 								</Link>
 							</>
@@ -567,6 +567,12 @@ function Account({ auth, signIn, signOut }: { auth: Auth; signIn: () => void; si
 			return (
 				<p className="text-sm text-stone-400">
 					Signed in
+					{auth.handle && (
+						<>
+							{" "}
+							as <span className="text-stone-200">@{auth.handle}</span>
+						</>
+					)}
 					<Button variant="quiet" onClick={signOut} className="ml-1">
 						Sign out
 					</Button>

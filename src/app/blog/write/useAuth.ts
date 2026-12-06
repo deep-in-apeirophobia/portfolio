@@ -8,7 +8,8 @@ export type Auth =
 	| { status: "loading" }
 	| { status: "signed-out"; error?: string }
 	| { status: "not-authorized"; did: string }
-	| { status: "signed-in"; agent: Agent; session: OAuthSession };
+	// The handle arrives after sign-in, and stays unset if the PDS can't vouch for it.
+	| { status: "signed-in"; agent: Agent; session: OAuthSession; handle?: string };
 
 export function errorMessage(err: unknown): string {
 	return err instanceof Error ? err.message : String(err);
@@ -27,7 +28,16 @@ export function useAuth() {
 			return setAuth({ status: "not-authorized", did: session.did });
 		}
 		setCurrentSession(session);
-		setAuth({ status: "signed-in", agent: new Agent(session), session });
+		const agent = new Agent(session);
+		setAuth({ status: "signed-in", agent, session });
+		agent.com.atproto.repo.describeRepo({ repo: session.did }).then(
+			({ data }) => {
+				if (!data.handleIsCorrect) return;
+				// Ignore a reply that lands after sign-out or a switch to another session.
+				setAuth((prev) => (prev.status === "signed-in" && prev.session === session ? { ...prev, handle: data.handle } : prev));
+			},
+			() => {},
+		);
 	}, []);
 
 	useEffect(() => {

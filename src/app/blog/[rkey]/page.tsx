@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Chip from "@/components/chip";
 import { LeafletContent } from "@/components/blog/LeafletContent";
 import { safeHref } from "@/components/blog/links";
@@ -15,14 +15,25 @@ import {
 	mediaUrl,
 	postUrl,
 } from "@/lib/blog/data";
+import { postSegment, rkeyFromSegment } from "@/lib/blog/slug";
 
 export const dynamic = "force-dynamic";
 
+// The segment is "<slug>-<rkey>" or a bare rkey; only the rkey is used to find the post.
 type Params = { params: Promise<{ rkey: string }> };
 
+/** Params may arrive percent-encoded; compare decoded so an encoded canonical URL can't redirect to itself. */
+function decodeSegment(segment: string): string {
+	try {
+		return decodeURIComponent(segment);
+	} catch {
+		return segment;
+	}
+}
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-	const { rkey } = await params;
-	const [post, publication] = await Promise.all([getPost(rkey), getPublication()]);
+	const { rkey: segment } = await params;
+	const [post, publication] = await Promise.all([getPost(rkeyFromSegment(segment)), getPublication()]);
 	if (!post) return {};
 	const { record } = post;
 	const cover = record.coverImage?.ref?.$link;
@@ -44,9 +55,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function PostPage({ params }: Params) {
-	const { rkey } = await params;
-	const [post, publication] = await Promise.all([getPost(rkey), getPublication()]);
+	const { rkey: segment } = await params;
+	const [post, publication] = await Promise.all([getPost(rkeyFromSegment(segment)), getPublication()]);
 	if (!post) notFound();
+	// Bare-rkey links and slugs from an old title move to the current URL.
+	if (decodeSegment(segment) !== postSegment(post.rkey, post.record.title)) permanentRedirect(postUrl(post));
 
 	const { record } = post;
 	const cover = record.coverImage?.ref?.$link;

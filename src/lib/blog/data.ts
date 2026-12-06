@@ -1,4 +1,5 @@
 import { getBlobUrl, getRecord, isRecordKey, listRecords, parseAtUri, type RecordEnvelope } from "@/lib/atproto";
+import { postSegment } from "./slug";
 import type { LeafletContent, Page, Publication, StandardDocument } from "./types";
 
 /**
@@ -9,7 +10,7 @@ export const PUBLICATION_URI = "at://did:plc:2hbnldkrs5zc6eny35gj7zha/site.stand
 
 export const BLOG_DID = parseAtUri(PUBLICATION_URI).did;
 
-/** Where the blog lives on this site. Posts are at `${BLOG_PATH}/${rkey}`. */
+/** Where the blog lives on this site. Posts are at `${BLOG_PATH}/${slug}-${rkey}` (see ./slug). */
 export const BLOG_PATH = "/blog";
 
 export const SITE_URL = "https://atrin.dev";
@@ -91,8 +92,8 @@ export function mediaUrl(cid: string): string {
 	return `${BLOG_PATH}/media/${cid}`;
 }
 
-export function postUrl(post: Post): string {
-	return `${BLOG_PATH}/${post.rkey}`;
+export function postUrl(post: Pick<Post, "rkey" | "record">): string {
+	return `${BLOG_PATH}/${postSegment(post.rkey, post.record.title)}`;
 }
 
 /** The standard.site canonical URL: publication url + document path. */

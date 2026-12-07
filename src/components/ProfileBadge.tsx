@@ -22,7 +22,7 @@ export default function ProfileBadge() {
 		>
 			<div className="
 				w-full h-full
-				bg-gradient-to-r from-indigo-500 to-teal-400 
+				bg-linear-to-r/srgb from-indigo-500 to-teal-400 
 				absolute -left-full -top-5 
 				group-hover:left-full group-hover:top-5 transition-all duration-700 -z-10">
 			</div>

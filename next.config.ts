@@ -1,8 +1,13 @@
-import {withSentryConfig} from "@sentry/nextjs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-	/* config options here */
+	// Next 16 raised the optimized-image cache TTL to 4 hours and dropped 16 from imageSizes;
+	// keep the Next 15 defaults so cached images and srcsets stay as they were.
+	images: {
+		minimumCacheTTL: 60,
+		imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+	},
 	async rewrites() {
 		return [
 			{
@@ -23,7 +28,8 @@ const nextConfig: NextConfig = {
 		return [
 			// The Leaflet publication's url is https://atrin.dev and each post's
 			// standard.site path is "/<rkey>", so canonical post URLs land on the
-			// site root. Send any TID-shaped root path to the blog route.
+			// site root. Send any TID-shaped root path to the blog route, which
+			// then redirects to the post's /blog/<slug>-<rkey> URL.
 			{
 				source: "/:rkey([234567abcdefghij][234567abcdefghijklmnopqrstuvwxyz]{12})",
 				destination: "/blog/:rkey",
@@ -36,7 +42,7 @@ const nextConfig: NextConfig = {
 
 export default withSentryConfig(nextConfig, {
 	// For all available options, see:
-	// https://github.com/getsentry/sentry-webpack-plugin#options
+	// https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/build/
 
 	org: "cactus-66",
 	project: "atrin-portfolio",
@@ -61,15 +67,10 @@ export default withSentryConfig(nextConfig, {
 	// side errors will fail.
 	tunnelRoute: "/monitoring",
 
-	// Hides source maps from generated client bundles
-	hideSourceMaps: true,
+	// Source maps are uploaded to Sentry and then deleted from the build output, so browsers never get them.
 
-	// Automatically tree-shake Sentry logger statements to reduce bundle size
-	disableLogger: true,
-
-	// Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
-	// See the following for more information:
-	// https://docs.sentry.io/product/crons/
-	// https://vercel.com/docs/cron-jobs
-	automaticVercelMonitors: true,
+	// Tree-shake Sentry's own debug logging out of the bundle
+	bundleSizeOptimizations: {
+		excludeDebugStatements: true,
+	},
 });

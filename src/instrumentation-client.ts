@@ -1,5 +1,4 @@
-// This file configures the initialization of Sentry on the client.
-// The config you add here will be used whenever a users loads a page in their browser.
+// Sentry for the browser. Next.js runs this file before the app hydrates.
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
@@ -23,6 +22,23 @@ Sentry.init({
   // Define how likely Replay events are sampled when an error occurs.
   replaysOnErrorSampleRate: 1.0,
 
+  // Sentry 11 collects cookies and HTTP bodies unless told otherwise; keep both out,
+  // as the v8 browser SDK did. userInfo stays on: in the browser it only lets Sentry
+  // infer the visitor's IP, which v8 also allowed (users-affected counts, geo).
+  dataCollection: {
+    userInfo: true,
+    cookies: false,
+    httpBodies: [],
+  },
+
+  // Sentry 11 appends the hostname to "Failed to fetch"-style errors in place, and the
+  // editor shows those messages. Add it only to Sentry's events, so the app sees the
+  // same text it did on v8.
+  enhanceFetchErrorMessages: "report-only",
+
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
 });
+
+// Lets Sentry trace client-side navigations in the App Router.
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

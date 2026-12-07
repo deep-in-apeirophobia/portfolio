@@ -63,7 +63,7 @@ export default function DrawingDialog({
 	}
 
 	return (
-		<div role="dialog" aria-modal="true" aria-label="Drawing" className="fixed inset-0 z-[100] flex flex-col bg-stone-950 [font-family:var(--font-space-grotesk)]">
+		<div role="dialog" aria-modal="true" aria-label="Drawing" className="fixed inset-0 z-100 flex flex-col bg-stone-950 [font-family:var(--font-space-grotesk)]">
 			<div className="flex flex-wrap items-center gap-3 border-b border-stone-800 px-4 py-2">
 				<h2 className="mr-auto text-sm font-medium text-stone-200">{scene ? "Edit drawing" : "New drawing"}</h2>
 				{error && (

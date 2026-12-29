@@ -147,8 +147,8 @@ export function LoadingScreenOverlay({
 						style={{ animationDelay: `${Math.floor(Math.pow(71, i) % (LINES.length / 2)) * 110}ms` }}
 					/>
 				))}
-				<span className="sr-only">Loading</span>
 			</svg>
+			<span className="sr-only">Loading</span>
 		</div>
 	)
 }

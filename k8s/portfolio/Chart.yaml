@@ -1,6 +1,8 @@
 apiVersion: v2
 name: portfolio
-description: A Helm chart for Kubernetes
+description: atrin.dev
+sources:
+  - https://github.com/deep-in-apeirophobia/portfolio
 
 # A chart can be either an 'application' or a 'library' chart.
 #
@@ -12,13 +14,9 @@ description: A Helm chart for Kubernetes
 # pipeline. Library charts do not define any templates and therefore cannot be deployed.
 type: application
 
-# This is the chart version. This version number should be incremented each time you make changes
-# to the chart and its templates, including the app version.
-# Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.1.0
+# CI keeps the major and minor and sets the patch to the workflow run number
+# (.github/workflows/deploy-production.yaml). Flux installs the highest version.
+version: 0.2.0
 
-# This is the version number of the application being deployed. This version number should be
-# incremented each time you make changes to the application. Versions are not expected to
-# follow Semantic Versioning. They should reflect the version the application is using.
-# It is recommended to use it with quotes.
-appVersion: "1.16.0"
+# CI sets this to the image tag (sha-<commit>), which image.tag defaults to.
+appVersion: "main"

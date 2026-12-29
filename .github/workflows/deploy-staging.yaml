@@ -51,10 +51,11 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            SENTRY_AUTH_TOKEN=${{ env.SENTRY_AUTH_TOKEN }}
             NEXT_PUBLIC_POSTHOG_KEY=${{ env.NEXT_PUBLIC_POSTHOG_KEY }}
             SENTRY_ENVIRONMENT=staging
             NODE_ENV=development
+          secrets: |
+            sentry_auth_token=${{ env.SENTRY_AUTH_TOKEN }}
 
   deploy:
     needs: build

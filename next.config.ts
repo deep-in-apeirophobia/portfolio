@@ -2,6 +2,8 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+	// The Docker image ships only the files the server needs (see Dockerfile).
+	output: "standalone",
 	// Next 16 raised the optimized-image cache TTL to 4 hours and dropped 16 from imageSizes;
 	// keep the Next 15 defaults so cached images and srcsets stay as they were.
 	images: {
@@ -10,17 +12,19 @@ const nextConfig: NextConfig = {
 	},
 	async rewrites() {
 		return [
+			// PostHog reverse proxy (US region, matching the project key). Asset paths must
+			// come before the catch-all, which sends everything else to the ingestion host.
 			{
 				source: "/ingest/static/:path*",
-				destination: "https://eu-assets.i.posthog.com/static/:path*",
+				destination: "https://us-assets.i.posthog.com/static/:path*",
+			},
+			{
+				source: "/ingest/array/:path*",
+				destination: "https://us-assets.i.posthog.com/array/:path*",
 			},
 			{
 				source: "/ingest/:path*",
-				destination: "https://eu.i.posthog.com/:path*",
-			},
-			{
-				source: "/ingest/decide",
-				destination: "https://eu.i.posthog.com/decide",
+				destination: "https://us.i.posthog.com/:path*",
 			},
 		];
 	},

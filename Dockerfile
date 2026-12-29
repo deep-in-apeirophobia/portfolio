@@ -1,11 +1,9 @@
-FROM node:22-alpine3.23 as base
+FROM node:22-alpine3.23 AS base
 
-ARG SENTRY_AUTH_TOKEN
-ENV SENTRY_AUTH_TOKEN ${SENTRY_AUTH_TOKEN}
 ARG SENTRY_ENVIRONMENT
-ENV SENTRY_ENVIRONMENT ${SENTRY_ENVIRONMENT}
+ENV SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT}
 ARG NEXT_PUBLIC_POSTHOG_KEY
-ENV NEXT_PUBLIC_POSTHOG_KEY ${NEXT_PUBLIC_POSTHOG_KEY}
+ENV NEXT_PUBLIC_POSTHOG_KEY=${NEXT_PUBLIC_POSTHOG_KEY}
 
 WORKDIR /app
 
@@ -21,28 +19,36 @@ COPY . .
 # next build stopped running ESLint in Next 16, so lint explicitly to keep the gate.
 RUN pnpm lint
 
-RUN pnpm build
+# The Sentry token is a build secret, not an ARG: the image's provenance is public
+# and can record build args. Without it the build still works and skips the source
+# map upload.
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN pnpm build
 
-FROM node:22-alpine3.23 as release
+FROM node:22-alpine3.23 AS release
 
 WORKDIR /app
 
 ARG NEXT_PUBLIC_POSTHOG_KEY
-ENV NEXT_PUBLIC_POSTHOG_KEY ${NEXT_PUBLIC_POSTHOG_KEY}
+ENV NEXT_PUBLIC_POSTHOG_KEY=${NEXT_PUBLIC_POSTHOG_KEY}
 ARG SENTRY_ENVIRONMENT
-ENV SENTRY_ENVIRONMENT ${SENTRY_ENVIRONMENT}
+ENV SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT}
 
 ARG NODE_ENV
-ENV NODE_ENV ${NODE_ENV:-production}
+ENV NODE_ENV=${NODE_ENV:-production}
 
-COPY --from=base /app/node_modules ./node_modules
-COPY --from=base /app/package.json ./package.json
-COPY --from=base /app/.next ./.next
+# server.js listens on $HOSTNAME, which a container runtime sets to the pod name.
+ENV HOSTNAME=0.0.0.0
+ENV PORT=3000
+
+# The standalone output holds server.js, the resolved next.config and only the
+# node_modules the server needs. Static files are not part of it.
+# Owned by node: the server writes its fetch, page and image caches to .next.
+COPY --from=base --chown=node:node /app/.next/standalone ./
+COPY --from=base --chown=node:node /app/.next/static ./.next/static
 COPY --from=base /app/public ./public
-# next start reads runtime settings (images.*) from the config file, not from .next.
-COPY --from=base /app/next.config.ts ./next.config.ts
+
+USER node
 
 EXPOSE 3000
 
-CMD ["npm", "start"]
-
+CMD ["node", "server.js"]

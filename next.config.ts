@@ -2,6 +2,8 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+	// The Docker image ships only the files the server needs (see Dockerfile).
+	output: "standalone",
 	// Next 16 raised the optimized-image cache TTL to 4 hours and dropped 16 from imageSizes;
 	// keep the Next 15 defaults so cached images and srcsets stay as they were.
 	images: {

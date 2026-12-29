@@ -1,10 +1,12 @@
-
+# These are the production values: CI publishes the chart with them and Flux
+# installs it as is. values/staging.yaml overrides them for staging.
 replicaCount: 1
 
 image:
   repository: ghcr.io/deep-in-apeirophobia/portfolio
   pullPolicy: IfNotPresent
-  tag: "main"
+  # Empty: the chart's appVersion, which CI sets to the image it just built.
+  tag: ""
 
 imagePullSecrets: []
 nameOverride: ""
@@ -40,7 +42,7 @@ service:
   port: 3000
 
 ingress:
-  enabled: false
+  enabled: true
   className: ""
   annotations: {}
     # kubernetes.io/ingress.class: nginx
@@ -55,26 +57,36 @@ ingress:
      hosts:
        - atrin.dev
 
-resources: {}
-  # We usually recommend not to specify default resources and to leave this as a conscious
-  # choice for the user. This also increases chances charts run on environments with little
-  # resources, such as Minikube. If you do want to specify resources, uncomment the following
-  # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
-  # limits:
-  #   cpu: 100m
-  #   memory: 128Mi
-  # requests:
-  #   cpu: 100m
-  #   memory: 128Mi
+# About 180Mi in use before the standalone image. No CPU limit: throttling is
+# what makes the probes time out on this busy node.
+resources:
+  requests:
+    cpu: 50m
+    memory: 192Mi
+  limits:
+    memory: 512Mi
 
+# The node is often short of CPU. With the default 1s timeout and no startup
+# probe, the kubelet kept killing a healthy but slow server.
+startupProbe:
+  httpGet:
+    path: /
+    port: http
+  timeoutSeconds: 5
+  periodSeconds: 5
+  failureThreshold: 36
 livenessProbe:
   httpGet:
     path: /
     port: http
+  timeoutSeconds: 10
+  periodSeconds: 20
+  failureThreshold: 6
 readinessProbe:
   httpGet:
     path: /
     port: http
+  timeoutSeconds: 5
 
 autoscaling:
   enabled: false

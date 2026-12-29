@@ -29,8 +29,11 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deployment
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+A push to `production` builds the Docker image and publishes the Helm chart in `k8s/portfolio` to `ghcr.io/deep-in-apeirophobia/charts/portfolio` as version `0.2.<run number>`, with the new image's tag built in. Flux on the cluster picks up the highest version within about a minute. It rolls back a version that doesn't become healthy, and the owner gets a message.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- The green workflow means "published", not "live". To see what is running: `kubectl -n portfolio get helmrelease,ocirepository,pods`.
+- Production settings (host, memory, probes) are in `k8s/portfolio/values.yaml`.
+- To roll back, revert the commit on `production`.
+- The Flux side is in the [silkroad repository](https://github.com/deep-in-apeirophobia/silkroad/tree/main/infra/portfolio).

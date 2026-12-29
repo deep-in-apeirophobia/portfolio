@@ -19,9 +19,9 @@ COPY . .
 # next build stopped running ESLint in Next 16, so lint explicitly to keep the gate.
 RUN pnpm lint
 
-# The Sentry token is a build secret, not an ARG: the build cache and the image's
-# provenance are public, and both record build args. Without it the build still
-# works and skips the source map upload.
+# The Sentry token is a build secret, not an ARG: the image's provenance is public
+# and can record build args. Without it the build still works and skips the source
+# map upload.
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN pnpm build
 
 FROM node:22-alpine3.23 AS release

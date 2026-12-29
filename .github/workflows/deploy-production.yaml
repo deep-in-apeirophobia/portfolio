@@ -32,9 +32,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # The registry cache needs the docker-container driver.
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
       - name: Log in to the Container registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -63,10 +60,6 @@ jobs:
             SENTRY_ENVIRONMENT=production
           secrets: |
             sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
-          # Shared with the pull request builds, which a branch-scoped GitHub
-          # Actions cache would not be.
-          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache
-          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache,mode=max
 
   publish-chart:
     name: Publish the Helm chart

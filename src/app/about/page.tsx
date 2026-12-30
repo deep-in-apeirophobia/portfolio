@@ -27,7 +27,7 @@ export default function About() {
 			before={
 				<Image
 					src={photo}
-					alt="Atrin, with dark curly hair, in front of a stone wall."
+					alt="Portrait of Atrin, with dark curly hair and a white hoodie, looking down."
 					width={144}
 					height={144}
 					loading="eager"

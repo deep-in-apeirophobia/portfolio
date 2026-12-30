@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { memo, useId, useLayoutEffect, useRef, useState, type ReactNode, type UIEvent } from 'react'
 import type { Project, ProjectImage } from '@/types/project'
+import ExternalLink from '@/components/ExternalLink'
 import { projectId } from './projectId'
 import { useCrossfade } from './useCrossfade'
 
@@ -57,7 +58,7 @@ function Facts({ project: p, className = '' }: { project: Project, className?: s
 	return (
 		<p className={`flex flex-wrap gap-x-3 gap-y-0.5 text-sm ${className}`}>
 			{p.highlight && <span className="font-medium text-indigo-300">{p.highlight}</span>}
-			{p.role && <span className="text-stone-400">{p.role}</span>}
+			{p.role && <span className="text-stone-400">{p.years ? `${p.role}, ${p.years}` : p.role}</span>}
 		</p>
 	)
 }
@@ -74,9 +75,9 @@ function Body({ project: p }: { project: Project }) {
 function Visit({ project: p }: { project: Project }) {
 	if (!p.link) return p.linkNote ? <span className="inline-block text-sm text-stone-400 pointer-coarse:py-2.5">{p.linkNote}</span> : null
 	return (
-		<a data-part="link" href={p.link} target="_blank" rel="noopener noreferrer" className={`inline-block pointer-coarse:py-2.5 text-sm text-stone-300 underline decoration-stone-600 underline-offset-4 hover:text-white ${focus}`}>
-			{linkLabel(p.link)} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
-		</a>
+		<ExternalLink data-part="link" href={p.link} className={`inline-block pointer-coarse:py-2.5 text-sm text-stone-300 underline decoration-stone-600 underline-offset-4 hover:text-white ${focus}`}>
+			{linkLabel(p.link)} <span aria-hidden="true">↗</span>
+		</ExternalLink>
 	)
 }
 
@@ -129,7 +130,8 @@ export const PinnedPanel = memo(function PinnedPanel({ project: p, current, open
 			</div>
 
 			<div className="mt-4 space-y-2">
-				<h3 id={`${projectId(p.name)}-title`} className="sr-only">{p.name}</h3>
+				{/* Not a heading: every project's heading is its row in the index, where all of them can be found. */}
+				<p id={`${projectId(p.name)}-title`} className="sr-only">{p.name}</p>
 				<Facts project={p} />
 				<p className="max-w-prose text-base leading-6 text-stone-300 text-pretty xl:text-lg xl:leading-relaxed">{p.summary}</p>
 				{views.length > 1 && (
@@ -324,7 +326,7 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 				<Visit project={p} />
 			</div>
 			{p.gallery && (
-				<ul ref={strip} onScroll={onStrip} aria-label={`${p.name} pictures`} className="-mx-8 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-8 pb-2 md:col-span-2 md:mx-0 md:px-0">
+				<ul ref={strip} onScroll={onStrip} aria-label={`${p.name} pictures`} className="-mx-(--gutter) mt-5 flex snap-x snap-mandatory scroll-px-(--gutter) gap-4 overflow-x-auto px-(--gutter) pb-2 md:col-span-2 md:mx-0 md:px-0">
 					{p.gallery.map((image, i) => (
 						<li key={image.src.src} data-part={`view-${i + 1}`} tabIndex={-1} className="w-[82%] shrink-0 snap-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300 sm:w-[44%] md:w-[40%] lg:w-[28%]">
 							<figure>

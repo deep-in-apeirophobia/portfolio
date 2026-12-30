@@ -1,8 +1,8 @@
 'use client'
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "motion/react"
-import Link from "next/link";
 import { useRef, useState } from "react"
 import { PAGES } from "@/lib/nav"
+import SectionLink from "./SectionLink"
 
 /** The page links on phones, behind a button. Wider windows show them in the header. */
 const Menu = ({ pathname }: { pathname: string }) => {
@@ -42,7 +42,7 @@ const Menu = ({ pathname }: { pathname: string }) => {
 					onClick={() => setOpen(o => !o)}
 					className="group -m-4 rounded-full p-4 focus-visible:-outline-offset-4"
 				>
-					<motion.svg aria-hidden="true" width="20" height="20" viewBox="0,0 40,40">
+					<motion.svg aria-hidden="true" className="size-[min(1.25rem,7vw)]" viewBox="0 0 40 40">
 						<motion.line
 							className="stroke-white stroke-[5px] group-hover:stroke-white/50 transition-all duration-300"
 							variants={{
@@ -107,7 +107,7 @@ const Menu = ({ pathname }: { pathname: string }) => {
 							exit={{ width: 0, height: 0 }}
 							className="shrink-0"
 						>
-							<ul className="flex w-max flex-col pl-3 pr-8">
+							<ul className="flex w-max max-w-[60vw] flex-col pl-3 pr-8">
 								{PAGES.map(({ href, label }) => (
 									<motion.li
 										key={href}
@@ -116,14 +116,15 @@ const Menu = ({ pathname }: { pathname: string }) => {
 										animate={{ opacity: 1, x: 0, y: 0 }}
 										exit={{ opacity: 0, x: -10, y: 5 }}
 									>
-										<Link
+										<SectionLink
 											href={href}
 											aria-current={pathname === href ? "page" : undefined}
-											onClick={closeMenu}
+											// A link to a section moves focus there itself.
+											onClick={() => href.includes('#') ? setOpen(false) : closeMenu()}
 											className="block rounded-sm py-2.5 text-lg transition-colors hover:text-indigo-200 aria-[current=page]:text-indigo-300 focus-visible:outline-offset-0"
 										>
 											{label}
-										</Link>
+										</SectionLink>
 									</motion.li>
 								))}
 							</ul>

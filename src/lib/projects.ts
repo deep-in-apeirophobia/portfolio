@@ -25,7 +25,8 @@ export const PROJECTS: Project[] = [
 		caption: 'AI logo generator',
 		summary: 'Turns a few words, a sketch or a photo into a logo you can edit.',
 		highlight: '1.4m+ users. Backend responses cut from over 5\u00a0s to under 200\u00a0ms',
-		role: 'Lead Developer, 2023 to now',
+		role: 'Lead Developer',
+		years: '2023 to now',
 		description: 'I joined in 2023 and lead development across the web app, the backend, payments and hosting. I built its image editor, where people change one part of a logo while the rest stays as it was, and cut the backend\'s response time from over five seconds to under 200 ms.',
 		poster: {
 			src: logoDiffusion,
@@ -42,7 +43,8 @@ export const PROJECTS: Project[] = [
 		name: 'Infoflo tools',
 		caption: 'Custom business tools',
 		summary: 'Business tools built for Infoflo: a planner, charts, a flow designer, a page builder, forms and tables.',
-		role: 'Sole developer, 2023 to 2025',
+		role: 'Sole developer',
+		years: '2023 to 2025',
 		description: 'I built all of them on my own. People drag tasks across a calendar, draw trend lines on price charts, connect steps into automations with the flow designer, and put together pages, forms and tables without each one being coded by hand.',
 		poster: {
 			src: suite,
@@ -120,7 +122,8 @@ export const PROJECTS: Project[] = [
 		name: 'Du Protect Solutions',
 		caption: 'Roadside video calls',
 		summary: 'Lets an officer and a driver talk by video instead of at the car window, and keeps the driver\'s tickets and documents in the app.',
-		role: 'App and backend developer, 2022 to 2023',
+		role: 'App and backend developer',
+		years: '2022 to 2023',
 		description: 'I built the iOS and Android app and the backend behind it. An officer finds the driver by number plate and starts a video call, which rings like a normal phone call even when the phone is locked.',
 		poster: {
 			src: duProtect,
@@ -137,7 +140,8 @@ export const PROJECTS: Project[] = [
 		name: 'Online Clinic',
 		caption: 'Doctor visits online',
 		summary: 'Patients find a doctor, start a visit and message the clinic from home.',
-		role: 'Full-stack developer, 2021 to 2022',
+		role: 'Full-stack developer',
+		years: '2021 to 2022',
 		description: 'On a small team, I wrote most of the sign-in and online visit code, front end and backend. Patients also arrange lab tests and medicine delivery, and doctors see who is waiting, answer them, and keep track of their visits and earnings.',
 		poster: {
 			src: onlineClinic,
@@ -153,7 +157,8 @@ export const PROJECTS: Project[] = [
 		name: 'Online Wood Shop',
 		caption: 'Marketplace for wood',
 		summary: 'Compare sellers of boards and panels, and pay in cash or by cheque.',
-		role: 'Front-end developer, 2022',
+		role: 'Front-end developer',
+		years: '2022',
 		description: 'I wrote most of the front end, from search and filters to the cart and payment pages. Cheques can be spread over one, two or three months.',
 		poster: {
 			src: woodShop,

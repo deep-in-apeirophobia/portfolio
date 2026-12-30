@@ -14,6 +14,8 @@ export type Project = {
 	/** One fact worth pulling out, such as a user count. */
 	highlight?: string,
 	role?: string,
+	/** When, for work done for someone else. */
+	years?: string,
 
 	description: string,
 	poster: ProjectImage,

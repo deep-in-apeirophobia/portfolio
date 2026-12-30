@@ -5,6 +5,7 @@ import type { Project } from '@/types/project'
 import { ListedProject, PinnedPanel } from './ProjectPanel'
 import { projectId } from './projectId'
 import ShuttleThreads from './ShuttleThreads'
+import { notePlace, placeToRestore, windowSize } from './place'
 import { BELOW_PX, canPin, CENTRE_FROM_PX, HEADING_PX, listPosition, MAX_ROW_PX, MIN_PAD_PX, jumpPlan, pageTarget, projectAt, projectToKeep, rem, STEP } from './pinning'
 import { useCrossfade } from './useCrossfade'
 
@@ -33,32 +34,8 @@ function nameInAddress(project: Project, chosen = false) {
 
 const instant = (top: number) => window.scrollTo({ top, behavior: 'instant' })
 
-/**
- * Where the visitor was in the pinned layout, kept for this tab. The server
- * always sends the plain list, and on a reload or a step back the browser
- * puts the scrollbar back before the page becomes pinned and changes height.
- * So the position is noted here while pinned and put back on the first pin,
- * if it is the same address and window size and the page did not start at the top.
- */
-const PLACE_KEY = 'projects-place'
-type Place = { href: string, size: string, y: number, project: number }
-const windowSize = () => `${window.innerWidth}x${window.innerHeight}`
-
-function notePlace(project: number) {
-	try {
-		const place: Place = { href: location.href, size: windowSize(), y: window.scrollY, project }
-		sessionStorage.setItem(PLACE_KEY, JSON.stringify(place))
-	} catch { /* storage is off: nothing to keep */ }
-}
-
-function placeToRestore(): Place | null {
-	try {
-		const place = JSON.parse(sessionStorage.getItem(PLACE_KEY) ?? 'null') as Place | null
-		return place && place.href === location.href && place.size === windowSize() && window.scrollY > 0 ? place : null
-	} catch {
-		return null
-	}
-}
+/** How long after a change of window size the address is left alone, in ms. */
+const SETTLE = 400
 
 /**
  * The projects, as an index on the left and one project on the right.
@@ -112,6 +89,10 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 	/** Once the end of the section is in or above the window: how far down the window it was at the last scroll. Otherwise null. */
 	const after = useRef<number | null>(null)
 	const rows = projects.length
+	/** Set while the window is changing size. */
+	const settling = useRef(0)
+	/** The address follows the project on screen, but not the ones that go by while the layout is changing. */
+	const follow = useCallback((i: number) => { if (!settling.current && projects[i]) nameInAddress(projects[i]) }, [projects])
 
 	const toggle = useCallback((name: string) => setOpened(was => {
 		const next = new Set(was)
@@ -159,7 +140,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 				el.querySelectorAll('article').forEach((article, i) => { if (article.getBoundingClientRect().top <= line) project = i })
 				project = Math.max(0, project)
 			}
-			if (project >= 0 && project !== reading.current) nameInAddress(projects[project])
+			if (project !== reading.current) follow(project)
 			reading.current = project
 			readingAt.current = panelOf(project)?.getBoundingClientRect().top ?? 0
 		}
@@ -206,15 +187,25 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			// The pinned layout's first paint is already on the project being kept.
 			if (next && kept && kept.project >= 0) setActive(kept.project)
 		}
+		const onResize = () => {
+			clearTimeout(settling.current)
+			settling.current = window.setTimeout(() => {
+				settling.current = 0
+				follow(isPinned.current ? showing.current : reading.current)
+			}, SETTLE)
+			update()
+		}
 		note()
 		update()
-		window.addEventListener('resize', update)
+		window.addEventListener('resize', onResize)
 		window.addEventListener('scroll', note, { passive: true })
 		return () => {
-			window.removeEventListener('resize', update)
+			clearTimeout(settling.current)
+			settling.current = 0
+			window.removeEventListener('resize', onResize)
 			window.removeEventListener('scroll', note)
 		}
-	}, [rows, projects])
+	}, [rows, follow])
 
 	// After the layout has changed and before it is painted: scroll so the same project is in view.
 	useLayoutEffect(() => {
@@ -275,7 +266,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			showing.current = i
 			setActive(i)
 			if (held) rowOf(i)?.focus({ preventScroll: true })
-			nameInAddress(projects[i])
+			follow(i)
 		}
 		const read = () => {
 			frame = 0
@@ -321,7 +312,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			showing.current = i
 			setActive(i)
 			if (held && wanted.current !== i) rowOf(i)?.focus({ preventScroll: true })
-			nameInAddress(projects[i])
+			follow(i)
 			cancelAnimationFrame(jumping.current)
 			const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 			const from = window.scrollY
@@ -388,7 +379,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			inside.current = false
 			goTo.current = () => {}
 		}
-	}, [pinned, rows, projects])
+	}, [pinned, rows, follow])
 
 	// Once the project that had focus is showing again, give focus back to the same
 	// control, or to the project itself where the new layout has no such control.
@@ -495,16 +486,18 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 						<ol ref={list}>
 							{projects.map((p, i) => (
 								<li key={p.name} data-project={i}>
-									<a
-										href={`#${projectId(p.name)}`}
-										onClick={e => jump(e, i)}
-										aria-current={i === active ? 'true' : undefined}
-										className="group block h-[var(--row)] rounded-sm pl-[calc(clamp(1.75rem,3vw,2.75rem)+1rem)] pt-2 text-stone-400 transition-colors duration-200 hover:text-stone-200 focus-visible:outline-offset-0 aria-[current]:text-white motion-reduce:transition-none"
-									>
-										<span className="block whitespace-nowrap text-[length:var(--name)] font-medium leading-[1.2] tracking-[-0.04em]">{p.name}</span>
-										{/* Always in the row, so showing it moves nothing; it only fades. */}
-										<span aria-hidden={i !== active} className="mt-1 block truncate text-sm text-indigo-200 opacity-0 transition-opacity duration-200 group-aria-[current]:opacity-100 motion-reduce:transition-none">{p.caption}</span>
-									</a>
+									<h3>
+										<a
+											href={`#${projectId(p.name)}`}
+											onClick={e => jump(e, i)}
+											aria-current={i === active ? 'true' : undefined}
+											className="group block h-[var(--row)] rounded-sm pl-[calc(clamp(1.75rem,3vw,2.75rem)+1rem)] pt-2 text-stone-400 transition-colors duration-200 hover:text-stone-200 focus-visible:outline-offset-0 aria-[current]:text-white motion-reduce:transition-none"
+										>
+											<span className="block whitespace-nowrap text-[length:var(--name)] font-medium leading-[1.2] tracking-[-0.04em]">{p.name}</span>
+											{/* Always in the row, so showing it moves nothing; it only fades. */}
+											<span aria-hidden={i !== active} className="mt-1 block truncate text-sm text-indigo-200 opacity-0 transition-opacity duration-200 group-aria-[current]:opacity-100 motion-reduce:transition-none">{p.caption}</span>
+										</a>
+									</h3>
 								</li>
 							))}
 						</ol>

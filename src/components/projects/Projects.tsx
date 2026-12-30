@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import ExternalLink from '@/components/ExternalLink'
 import HeadingRule from '@/components/string-art/HeadingRule'
 import { ALSO_WORKED_ON, PROJECTS } from '@/lib/projects'
 import ProjectIndex from './ProjectIndex'
@@ -15,7 +16,7 @@ export default function Projects() {
 				heading={
 					// The same heading row as the services section: the rule runs to the edge of the page.
 					<div className="-mr-(--gutter) flex items-center gap-6 md:gap-10">
-						<h2 id="projects-title" className="shrink-0 text-section">Projects</h2>
+						<h2 id="projects-title" tabIndex={-1} className="shrink-0 text-section">Projects</h2>
 						<HeadingRule className="h-14 min-w-0 flex-1 md:h-20" />
 					</div>
 				}
@@ -28,16 +29,14 @@ export default function Projects() {
 						{ALSO_WORKED_ON.map(work => (
 							<li key={work.name} className="text-stone-300 text-pretty">
 								{work.link ? (
-									<a
+									<ExternalLink
 										href={work.link}
-										target="_blank"
-										rel="noopener noreferrer"
 										className="inline-block rounded-sm py-1.5 text-stone-100 underline decoration-stone-600 underline-offset-4 hover:decoration-stone-300"
 									>
-										{work.name}<span className="sr-only"> (opens in a new tab)</span>
-									</a>
+										{work.name}
+									</ExternalLink>
 								) : (
-									<span className="text-stone-100">{work.name}</span>
+									<span className="inline-block py-1.5 text-stone-100">{work.name}</span>
 								)}
 								<span className="mt-1 block text-stone-400">{work.description}</span>
 							</li>

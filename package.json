@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\""
   },
   "dependencies": {
@@ -15,11 +15,7 @@
     "@atproto/common-web": "^0.5.21",
     "@atproto/oauth-client-browser": "^0.5.21",
     "@excalidraw/excalidraw": "0.18.1",
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "^9.8.2",
-    "@react-three/postprocessing": "^3.2.2",
     "@sentry/nextjs": "^11.23.0",
-    "@types/three": "^0.187.0",
     "katex": "^0.19.1",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-gfm": "^3.1.0",
@@ -29,12 +25,10 @@
     "next": "16.5.0",
     "perfect-freehand": "^1.2.3",
     "posthog-js": "^1.457.11",
-    "posthog-node": "^6.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "shiki": "^4.6.0",
-    "tailwind-merge": "^3.7.3",
-    "three": "^0.187.0"
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

@@ -2,6 +2,20 @@ import type { OtherWork, Project } from '@/types/project'
 
 export const PROJECTS: Project[] = [
 	{
+		name: 'Logo Diffusion',
+		caption: 'AI logo generator',
+		summary: 'Turns a few words, a sketch or a photo into a logo you can edit.',
+		highlight: '1.4m+ users',
+		role: 'Lead Developer, 2023 to now',
+		description: 'People start from a short description, a rough sketch or a photo, then change one part of the logo while the rest stays as it was. I joined in 2023 and lead development across the web app, the backend, payments and hosting.',
+		poster: {
+			src: '/projects/posters/logo-diffusion.webp',
+			alt: 'Logo Diffusion examples: a logo edited from Dino to Kids in the same style, an LD symbol in colour and in soap foam, a logo stitched on a shoe, owl variations, and logos made from words and a photo.',
+		},
+		stack: ['React', 'FastAPI', 'MongoDB', 'TailwindCSS', 'Stripe', 'Docker', 'Kubernetes'],
+		link: 'https://logodiffusion.com',
+	},
+	{
 		name: 'Infoflo tools',
 		caption: 'Custom business tools',
 		summary: 'A planner, charts, automations, a page builder, forms and tables, all custom built.',
@@ -39,20 +53,6 @@ export const PROJECTS: Project[] = [
 			},
 		],
 		stack: ['Vue', 'Nuxt', 'TypeScript', 'Pinia', 'Quasar', 'ECharts', 'Vue Flow', 'TailwindCSS'],
-	},
-	{
-		name: 'Logo Diffusion',
-		caption: 'AI logo generator',
-		summary: 'Turns a few words, a sketch or a photo into a logo you can edit.',
-		highlight: '1.4m+ users',
-		role: 'Lead Developer, 2023 to now',
-		description: 'People start from a short description, a rough sketch or a photo, then change one part of the logo while the rest stays as it was. I joined in 2023 and lead development across the web app, the backend, payments and hosting.',
-		poster: {
-			src: '/projects/posters/logo-diffusion.webp',
-			alt: 'Logo Diffusion examples: a logo edited from Dino to Kids in the same style, an LD symbol in colour and in soap foam, a logo stitched on a shoe, owl variations, and logos made from words and a photo.',
-		},
-		stack: ['React', 'FastAPI', 'MongoDB', 'TailwindCSS', 'Stripe', 'Docker', 'Kubernetes'],
-		link: 'https://logodiffusion.com',
 	},
 	{
 		name: 'What Was That About',

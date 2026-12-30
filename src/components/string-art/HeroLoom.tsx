@@ -71,8 +71,9 @@ function Light({ light, x, y, radius, children }: LightProps) {
  * except around a point of light that follows the pointer, so the board reads
  * as thread catching light rather than lines on a grid.
  *
- * The threads string in from the first paint. The light has to know where the
- * pointer rests, so it comes up once the scripts are running.
+ * The threads string in from the first paint, without scripts. The light is
+ * nine more copies of them, so it is only added once they are strung, or every
+ * frame of the stringing would draw all ten.
  *
  * `quiet` is the board behind the other pages: only the corner opposite the
  * text, and a dimmer light.
@@ -84,8 +85,10 @@ export default function HeroLoom({ quiet = false }: { quiet?: boolean }) {
 	const pointer = usePointerLight(boardRef, quiet ? [0.86, 0.3] : [0.78, 0.28], !reduceMotion, [0.92, 0.06])
 	const [lit, setLit] = useState(false)
 	useEffect(() => {
-		const frame = requestAnimationFrame(() => setLit(true))
-		return () => cancelAnimationFrame(frame)
+		const stringing = boardRef.current?.getAnimations({ subtree: true }) ?? []
+		let gone = false
+		void Promise.allSettled(stringing.map(thread => thread.finished)).then(() => { if (!gone) setLit(true) })
+		return () => { gone = true }
 	}, [])
 
 	const desktop = useMemo(() => quiet ? cornerEnvelope('tr', 24, 0.55, 1.1) : [
@@ -97,28 +100,34 @@ export default function HeroLoom({ quiet = false }: { quiet?: boolean }) {
 		...cornerEnvelope('bl', 18, 0.9, 0.42),
 	], [quiet])
 
+	const board = (draw: 'load' | 'none') => (
+		<>
+			<Threads threads={desktop} draw={draw} stagger={0.014} className="hidden md:block" />
+			<Threads threads={mobile} draw={draw} stagger={0.02} className="md:hidden" />
+		</>
+	)
+
 	return (
 		<div ref={boardRef} aria-hidden="true" className="@container-size absolute inset-0 overflow-hidden">
-			<svg className="absolute inset-0 h-full w-full overflow-hidden">
-				<defs>
-					<g id={threadsId} fill="none">
-						<Threads threads={desktop} draw="load" stagger={0.014} className="hidden md:block" />
-						<Threads threads={mobile} draw="load" stagger={0.02} className="md:hidden" />
-					</g>
-				</defs>
-				<use href={`#${threadsId}`} stroke="#a3a3a3" strokeWidth="1" opacity="0.2" />
+			<svg className="absolute inset-0 h-full w-full overflow-hidden" fill="none" stroke="#a3a3a3" strokeWidth="1" opacity="0.2">
+				{board('load')}
 			</svg>
 
-			<div data-lit={lit || undefined} className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${!lit ? 'opacity-0' : quiet ? 'opacity-60' : ''}`}>
-				{[INDIGO, PINK].map(light => (
-					<Light key={light.color} light={light} {...pointer}>
-						{HALO.map(([width, opacity]) => (
-							<use key={width} href={`#${threadsId}`} strokeWidth={width} opacity={opacity} />
-						))}
-						<use href={`#${threadsId}`} strokeWidth="1" />
-					</Light>
-				))}
-			</div>
+			{lit && (
+				<div data-lit className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none starting:opacity-0 ${quiet ? 'opacity-60' : ''}`}>
+					<svg className="absolute h-0 w-0">
+						<defs><g id={threadsId} fill="none">{board('none')}</g></defs>
+					</svg>
+					{[INDIGO, PINK].map(light => (
+						<Light key={light.color} light={light} {...pointer}>
+							{HALO.map(([width, opacity]) => (
+								<use key={width} href={`#${threadsId}`} strokeWidth={width} opacity={opacity} />
+							))}
+							<use href={`#${threadsId}`} strokeWidth="1" />
+						</Light>
+					))}
+				</div>
+			)}
 		</div>
 	)
 }

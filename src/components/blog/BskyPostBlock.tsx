@@ -1,4 +1,7 @@
+import { Suspense, type ReactNode } from "react";
+import { read } from "@/lib/atproto";
 import { formatDate } from "@/lib/blog/data";
+import { blogDeadline } from "@/lib/blog/deadline";
 import { safeHref } from "./links";
 
 type PostView = {
@@ -10,39 +13,52 @@ type PostView = {
 	repostCount?: number;
 };
 
-async function fetchPost(uri: string): Promise<PostView | undefined> {
+async function fetchPost(uri: string, signal: AbortSignal): Promise<PostView | undefined> {
 	try {
 		const url = new URL("https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts");
 		url.searchParams.set("uris", uri);
-		const res = await fetch(url, { next: { revalidate: 3600 } });
-		if (!res.ok) return undefined;
-		const { posts } = (await res.json()) as { posts: PostView[] };
-		return posts[0];
+		return await read(url, { next: { revalidate: 3600 } }, signal, async (res) => {
+			if (!res.ok) return undefined;
+			const { posts } = (await res.json()) as { posts: PostView[] };
+			return posts[0];
+		});
 	} catch {
 		return undefined;
 	}
 }
 
-/** An embedded Bluesky post. Falls back to a plain link if the AppView can't find it. */
-export async function BskyPostBlock({ uri }: { uri: string }) {
-	const href = safeHref(uri);
-	const post = await fetchPost(uri);
+/**
+ * An embedded Bluesky post. Shows a plain link while it loads, so a slow
+ * AppView doesn't hold up the page, and keeps the link if the post can't be found.
+ */
+export function BskyPostBlock({ uri }: { uri: string }) {
+	const link = <PostLink href={safeHref(uri)} />;
+	return (
+		<Suspense fallback={link}>
+			<PostCard uri={uri} fallback={link} />
+		</Suspense>
+	);
+}
 
-	if (!post) {
-		return (
-			<p className="my-6">
-				<a href={href} target="_blank" rel="noopener noreferrer" className="text-indigo-300 underline underline-offset-4">
-					View post on Bluesky
-				</a>
-			</p>
-		);
-	}
+function PostLink({ href }: { href: string | undefined }) {
+	return (
+		<p className="my-6">
+			<a href={href} target="_blank" rel="noopener noreferrer" className="text-indigo-300 underline underline-offset-4">
+				View post on Bluesky
+			</a>
+		</p>
+	);
+}
+
+async function PostCard({ uri, fallback }: { uri: string; fallback: ReactNode }) {
+	const post = await fetchPost(uri, await blogDeadline());
+	if (!post) return fallback;
 
 	const { author, record } = post;
 	const created = record.createdAt ? formatDate(record.createdAt) : "";
 	return (
 		<a
-			href={href}
+			href={safeHref(uri)}
 			target="_blank"
 			rel="noopener noreferrer"
 			className="my-6 block rounded-lg border border-stone-800 bg-stone-900/60 p-4 transition-colors hover:border-indigo-500/50 hover:bg-stone-900"

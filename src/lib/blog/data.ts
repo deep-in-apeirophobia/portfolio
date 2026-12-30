@@ -1,4 +1,4 @@
-import { getBlobUrl, getRecord, isRecordKey, listRecords, parseAtUri, type RecordEnvelope } from "@/lib/atproto";
+import { getBlob, getRecord, isRecordKey, listRecords, parseAtUri, type RecordEnvelope } from "@/lib/atproto";
 import { postSegment } from "./slug";
 import type { LeafletContent, Page, Publication, StandardDocument } from "./types";
 
@@ -33,14 +33,17 @@ function toPost(envelope: RecordEnvelope<StandardDocument>): Post {
 	return { uri: envelope.uri, rkey: parseAtUri(envelope.uri).rkey, record: envelope.value };
 }
 
-export async function getPublication(): Promise<Publication> {
-	const envelope = await getRecord<Publication>(parseAtUri(PUBLICATION_URI), { revalidate: REVALIDATE_SECONDS });
+export async function getPublication({ signal }: { signal: AbortSignal }): Promise<Publication> {
+	const envelope = await getRecord<Publication>(parseAtUri(PUBLICATION_URI), {
+		revalidate: REVALIDATE_SECONDS,
+		signal,
+	});
 	if (!envelope) throw new Error(`Publication ${PUBLICATION_URI} is missing`);
 	return envelope.value;
 }
 
 /** Published documents in this publication, newest first. */
-export async function listPosts({ signal }: { signal?: AbortSignal } = {}): Promise<Post[]> {
+export async function listPosts({ signal }: { signal: AbortSignal }): Promise<Post[]> {
 	const records = await listRecords<StandardDocument>(BLOG_DID, "site.standard.document", {
 		revalidate: REVALIDATE_SECONDS,
 		signal,
@@ -51,11 +54,11 @@ export async function listPosts({ signal }: { signal?: AbortSignal } = {}): Prom
 		.sort((a, b) => Date.parse(b.record.publishedAt) - Date.parse(a.record.publishedAt));
 }
 
-export async function getPost(rkey: string): Promise<Post | null> {
+export async function getPost(rkey: string, { signal }: { signal: AbortSignal }): Promise<Post | null> {
 	if (!isRecordKey(rkey)) return null;
 	const envelope = await getRecord<StandardDocument>(
 		{ did: BLOG_DID, collection: "site.standard.document", rkey },
-		{ revalidate: REVALIDATE_SECONDS },
+		{ revalidate: REVALIDATE_SECONDS, signal },
 	);
 	if (!envelope || !isPublished(envelope.value)) return null;
 	return toPost(envelope);
@@ -79,13 +82,12 @@ export function isLeafletContent(content: StandardDocument["content"]): content 
  * A Leaflet document's pages. Large documents move their pages into a JSON
  * blob (`blobPages`); the lexicon says to ignore the inline pages then.
  */
-export async function getLeafletPages(content: LeafletContent): Promise<Page[]> {
+export async function getLeafletPages(content: LeafletContent, { signal }: { signal: AbortSignal }): Promise<Page[]> {
 	if (!content.blobPages) return content.pages;
-	const url = await getBlobUrl(BLOG_DID, content.blobPages.ref.$link);
-	// Blobs are content-addressed, so a cached copy never goes stale.
-	const res = await fetch(url, { cache: "force-cache" });
-	if (!res.ok) throw new Error(`Could not load blobPages: HTTP ${res.status}`);
-	return (await res.json()) as Page[];
+	return getBlob(BLOG_DID, content.blobPages.ref.$link, signal, async (res) => {
+		if (!res.ok) throw new Error(`Could not load blobPages: HTTP ${res.status}`);
+		return (await res.json()) as Page[];
+	});
 }
 
 /** Public URL for a blob in the blog's repo, served through our media route. */

@@ -1,6 +1,7 @@
 import katex from "katex";
 import type { CSSProperties, ReactNode } from "react";
 import { getLeafletPages, mediaUrl as blogMediaUrl } from "@/lib/blog/data";
+import { blogDeadline } from "@/lib/blog/deadline";
 import type {
 	Block,
 	BlobRef,
@@ -53,7 +54,7 @@ export async function LeafletContent({
 	content: Content;
 	mediaUrl?: (cid: string) => string;
 }) {
-	const pages = await getLeafletPages(content);
+	const pages = await getLeafletPages(content, { signal: await blogDeadline() });
 	if (pages.length === 0) return null;
 	const ctx: Ctx = { pages, mediaUrl, open: [] };
 

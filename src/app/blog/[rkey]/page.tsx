@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { cache } from "react";
 import Chip from "@/components/chip";
 import { LeafletContent } from "@/components/blog/LeafletContent";
 import { safeHref } from "@/components/blog/links";
@@ -15,6 +16,7 @@ import {
 	mediaUrl,
 	postUrl,
 } from "@/lib/blog/data";
+import { blogDeadline } from "@/lib/blog/deadline";
 import { postSegment, rkeyFromSegment } from "@/lib/blog/slug";
 
 export const dynamic = "force-dynamic";
@@ -31,9 +33,15 @@ function decodeSegment(segment: string): string {
 	}
 }
 
+// Shared by the metadata and the page.
+const load = cache(async (segment: string) => {
+	const signal = await blogDeadline();
+	return Promise.all([getPost(rkeyFromSegment(segment), { signal }), getPublication({ signal })]);
+});
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	const { rkey: segment } = await params;
-	const [post, publication] = await Promise.all([getPost(rkeyFromSegment(segment)), getPublication()]);
+	const [post, publication] = await load(segment);
 	if (!post) return {};
 	const { record } = post;
 	const cover = record.coverImage?.ref?.$link;
@@ -56,7 +64,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function PostPage({ params }: Params) {
 	const { rkey: segment } = await params;
-	const [post, publication] = await Promise.all([getPost(rkeyFromSegment(segment)), getPublication()]);
+	const [post, publication] = await load(segment);
 	if (!post) notFound();
 	// Bare-rkey links and slugs from an old title move to the current URL.
 	if (decodeSegment(segment) !== postSegment(post.rkey, post.record.title)) permanentRedirect(postUrl(post));

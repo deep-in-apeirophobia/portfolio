@@ -1,9 +1,13 @@
 "use client"
 
-import { useEffect, useRef, useState, type FocusEvent } from 'react'
+import Image from 'next/image'
+import { useRef, type FocusEvent } from 'react'
 import { useInView } from 'motion/react'
+import ArrowButton from '@/components/ArrowButton'
+import { useScrollRow } from '@/components/useScrollRow'
 import Threads from '@/components/string-art/Threads'
 import { cornerEnvelope } from '@/components/string-art/geometry'
+import { EXTRAS } from '@/lib/sidequests/extras'
 import type { Sidequest } from '@/lib/sidequests/select'
 
 /** The same project always gets the same figure. */
@@ -19,36 +23,7 @@ function figureFor(name: string) {
 /** A row of cards that scrolls sideways. The arrows only appear when there's something to scroll to. */
 export default function SidequestRow({ items }: { items: Sidequest[] }) {
 	const listRef = useRef<HTMLUListElement | null>(null)
-	const [edges, setEdges] = useState({ start: true, end: true })
-
-	useEffect(() => {
-		const list = listRef.current
-		if (!list) return
-		const update = () => setEdges({
-			start: list.scrollLeft <= 1,
-			end: list.scrollLeft + list.clientWidth >= list.scrollWidth - 1,
-		})
-		const observer = new ResizeObserver(update)
-		observer.observe(list)
-		list.addEventListener('scroll', update, { passive: true })
-		return () => {
-			observer.disconnect()
-			list.removeEventListener('scroll', update)
-		}
-	}, [items])
-
-	const move = (direction: 1 | -1) => {
-		const list = listRef.current
-		if (!list) return
-		// Where the row stops for each card. The last stops are cut short by the end of the row.
-		const cards = [...list.children] as HTMLElement[]
-		const stops = cards.map((card) => card.offsetLeft - cards[0].offsetLeft)
-		const left = direction > 0
-			? stops.find((stop) => stop > list.scrollLeft + 1)
-			: stops.findLast((stop) => stop < list.scrollLeft - 1)
-		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-		list.scrollTo({ left, behavior: reduceMotion ? 'auto' : 'smooth' })
-	}
+	const { atStart, atEnd, step } = useScrollRow(listRef, items.length)
 
 	// Tabbing only scrolls the link's text into view, so bring the rest of the card along.
 	const showCard = (e: FocusEvent<HTMLLIElement>) => {
@@ -57,37 +32,40 @@ export default function SidequestRow({ items }: { items: Sidequest[] }) {
 	}
 
 	return (
-		<div className="[font-family:var(--font-space-grotesk)]">
+		<div>
 			<ul
 				ref={listRef}
-				className="relative flex snap-x snap-mandatory scroll-px-6 gap-5 overflow-x-auto px-6 py-1 [scrollbar-width:none] md:scroll-px-20 md:px-20 [&::-webkit-scrollbar]:hidden"
+				className="relative flex snap-x snap-mandatory scroll-px-(--gutter) gap-5 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none] motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden"
 			>
-				{items.map((item) => (
+				{items.map((item, i) => (
 					<li
 						key={item.url}
 						onFocus={showCard}
-						className="group relative flex w-[82%] max-w-96 shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-stone-800 bg-stone-900/60 transition-colors hover:border-indigo-500/50 hover:bg-stone-900 has-focus-visible:border-indigo-300"
+						className="group relative flex w-[82%] max-w-96 shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-stone-800 bg-stone-900/60 transition-colors hover:border-indigo-500/50 hover:bg-stone-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-indigo-300"
 					>
-						<Preview item={item} />
+						<Preview item={item} first={i === 0} />
 						<div className="flex grow flex-col px-6 pb-6 pt-5">
-							<h2 className="text-2xl font-bold text-stone-100 transition-colors group-hover:text-indigo-200">
-								{/* The link covers the whole card */}
-								<a href={item.url} target="_blank" rel="noopener noreferrer" className="outline-hidden after:absolute after:inset-0">
+							<h2 className="text-item text-stone-100 wrap-anywhere transition-colors group-hover:text-indigo-200">
+								{/* The link covers the whole card, so the card shows its focus. */}
+								<a href={item.url} target="_blank" rel="noopener noreferrer" className="outline-none after:absolute after:inset-0">
 									{item.name}
 									<span className="sr-only"> (opens in a new tab)</span>
 								</a>
 							</h2>
-							<p className="mt-2 line-clamp-4 text-stone-400">{item.description}</p>
-							<p className="mt-auto truncate pt-6 font-mono text-xs text-stone-400">{new URL(item.url).hostname}</p>
+							<p className="mt-2 text-stone-400 wrap-anywhere">{item.description}</p>
+							<p className="mt-auto pt-6 text-sm text-stone-400 wrap-anywhere">
+								{EXTRAS[item.url]?.note && <span className="mb-1 block text-indigo-200">{EXTRAS[item.url]?.note}</span>}
+								{new URL(item.url).hostname}
+							</p>
 						</div>
 					</li>
 				))}
 			</ul>
 
-			{!(edges.start && edges.end) && (
-				<div className="mt-6 flex gap-3 px-6 md:px-20">
-					<ArrowButton label="Previous" disabled={edges.start} onClick={() => move(-1)} path="M15 5l-7 7 7 7" />
-					<ArrowButton label="Next" disabled={edges.end} onClick={() => move(1)} path="M9 5l7 7-7 7" />
+			{!(atStart && atEnd) && (
+				<div className="mt-6 flex gap-3 px-(--gutter)">
+					<ArrowButton label="Previous sidequests" direction={-1} disabled={atStart} onClick={() => step(-1)} />
+					<ArrowButton label="Next sidequests" direction={1} disabled={atEnd} onClick={() => step(1)} />
 				</div>
 			)}
 		</div>
@@ -95,13 +73,16 @@ export default function SidequestRow({ items }: { items: Sidequest[] }) {
 }
 
 /**
- * The page's own preview picture, or else the page itself at a quarter of its
- * size. The live page can run scripts but can't be clicked or focused, open
+ * The page's own preview picture, or one kept in this repo, or else the page
+ * itself at a quarter of its size. The live page can run scripts but can't be clicked or focused, open
  * windows, or navigate this one. It isn't loaded until the card scrolls into
  * view. The string figure shows until either loads, and stays when the page
  * has no picture and can't be framed.
  */
-function Preview({ item }: { item: Sidequest }) {
+function Preview({ item, first }: { item: Sidequest, first: boolean }) {
+	const picture = EXTRAS[item.url]?.picture
+	// The first picture is the largest thing on the screen, so it isn't left for later.
+	const loading = first ? 'eager' : 'lazy'
 	const ref = useRef<HTMLDivElement | null>(null)
 	const seen = useInView(ref, { once: true })
 	return (
@@ -112,7 +93,9 @@ function Preview({ item }: { item: Sidequest }) {
 			{item.image ? (
 				// Straight from the project, so it goes away when the project does; next/image would keep a copy.
 				// eslint-disable-next-line @next/next/no-img-element
-				<img src={item.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+				<img src={item.image} alt="" loading={loading} fetchPriority={first ? 'high' : undefined} className="absolute inset-0 h-full w-full object-cover" />
+			) : picture ? (
+				<Image src={picture} alt="" fill loading={loading} sizes="(min-width: 480px) 384px, 82vw" className="object-cover" />
 			) : seen && item.framable && (
 				<iframe
 					src={item.url}
@@ -124,22 +107,5 @@ function Preview({ item }: { item: Sidequest }) {
 				/>
 			)}
 		</div>
-	)
-}
-
-/** Stays focusable at the end of the row, so keyboard focus isn't lost. */
-function ArrowButton({ label, path, disabled, onClick }: { label: string, path: string, disabled: boolean, onClick: () => void }) {
-	return (
-		<button
-			type="button"
-			aria-label={label}
-			aria-disabled={disabled}
-			onClick={disabled ? undefined : onClick}
-			className="grid size-11 place-items-center rounded-full border border-stone-700 text-stone-200 transition-colors hover:border-indigo-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 aria-disabled:cursor-default aria-disabled:border-stone-800 aria-disabled:text-stone-600"
-		>
-			<svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-2" aria-hidden="true">
-				<path d={path} strokeLinecap="round" strokeLinejoin="round" />
-			</svg>
-		</button>
 	)
 }

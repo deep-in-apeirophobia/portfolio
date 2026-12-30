@@ -24,7 +24,7 @@ export function LinkCard({
 			<span className="flex min-w-0 flex-col justify-center gap-1 px-5 py-4">
 				<span className="truncate font-medium text-stone-100 group-hover/link:text-indigo-200">{title || hostname(href)}</span>
 				{description && <span className="line-clamp-2 text-base text-stone-400">{description}</span>}
-				{external && <span className="truncate font-mono text-xs text-stone-500">{hostname(href)}</span>}
+				{external && <span className="truncate text-sm text-stone-400">{hostname(href)}</span>}
 			</span>
 		</a>
 	);

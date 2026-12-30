@@ -47,3 +47,11 @@ test("cuts long text at a word", () => {
 	assert.match(summary, /word…$/);
 	assert.equal(postSummary(post({ description: "x".repeat(300) })), `${"x".repeat(140)}…`);
 });
+
+test("never cuts an emoji in half", () => {
+	const family = "👨‍👩‍👧";
+	for (const emoji of ["🙂", family]) {
+		assert.equal(postSummary(post({ description: "x".repeat(139) + emoji.repeat(3) })), `${"x".repeat(139)}${emoji}…`);
+	}
+	assert.equal(postSummary(post({ description: family.repeat(20) })), family.repeat(20));
+});

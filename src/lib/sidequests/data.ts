@@ -14,11 +14,13 @@ import {
 	type Sidequest,
 } from "./select";
 
-/**
- * How long an answer is reused. This is the longest a page can stay listed
- * after it stops being public. GitHub allows 60 anonymous requests an hour.
- */
+/** How long an answer is reused as it is. GitHub allows 60 anonymous requests an hour. */
 const MAX_AGE_MS = 5 * 60_000;
+/**
+ * How long an older answer is still shown while a new one is fetched. This is
+ * the longest a page can stay listed after it stops being public.
+ */
+const MAX_STALE_MS = 60 * 60_000;
 /** After a failure, look again sooner. */
 const RETRY_AGE_MS = 2 * 60_000;
 const TIMEOUT_MS = 8_000;
@@ -123,15 +125,29 @@ async function load(): Promise<Sidequests> {
 	};
 }
 
-let cached: { staleAt: number; result: Promise<Sidequests> } | undefined;
+let latest: { loadedAt: number; list: Sidequests } | undefined;
+let loading: Promise<Sidequests> | undefined;
 
 /** Everything of Atrin's that an anonymous visitor can open right now, newest first. Never throws. */
 export function listSidequests(): Promise<Sidequests> {
-	if (cached && Date.now() < cached.staleAt) return cached.result;
-	const entry = { staleAt: Date.now() + MAX_AGE_MS, result: load() };
-	cached = entry;
-	void entry.result.then(({ complete }) => {
-		if (!complete) entry.staleAt = Math.min(entry.staleAt, Date.now() + RETRY_AGE_MS);
-	});
-	return entry.result;
+	return (loading ??= load()
+		.then((list) => {
+			latest = { loadedAt: Date.now(), list };
+			return list;
+		})
+		.finally(() => {
+			loading = undefined;
+		}));
+}
+
+/**
+ * The last answer, if it is recent enough to show without waiting. One that is
+ * getting old is refreshed behind the visitor's back, for the next one.
+ */
+export function knownSidequests(): Sidequests | undefined {
+	if (!latest) return undefined;
+	const age = Date.now() - latest.loadedAt;
+	if (age > MAX_STALE_MS) return undefined;
+	if (age > (latest.list.complete ? MAX_AGE_MS : RETRY_AGE_MS)) void listSidequests();
+	return latest.list;
 }

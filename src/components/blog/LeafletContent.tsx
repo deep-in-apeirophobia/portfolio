@@ -211,7 +211,7 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 						href={href}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="inline-block rounded-full bg-indigo-600 px-5 py-2 font-medium text-white transition-colors hover:bg-indigo-500"
+						className="inline-block rounded-full bg-indigo-600 px-5 py-2 font-medium text-white transition-colors hover:bg-indigo-700"
 					>
 						{b.text}
 					</a>
@@ -273,7 +273,7 @@ function Heading({ level = 1, className, children }: { level?: number; className
 	const index = Math.min(Math.max(level, 1), 4) - 1;
 	const Tag = (["h2", "h3", "h4", "h5"] as const)[index];
 	return (
-		<Tag className={`scroll-mt-24 text-balance text-stone-50 [font-family:var(--font-space-grotesk)] ${styles[index]} ${className ?? ""}`}>
+		<Tag className={`scroll-mt-24 text-balance text-stone-50 ${styles[index]} ${className ?? ""}`}>
 			{children}
 		</Tag>
 	);

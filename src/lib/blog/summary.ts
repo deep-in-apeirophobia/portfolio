@@ -25,12 +25,17 @@ function openingText(content: StandardDocument["content"]): unknown {
 	return undefined;
 }
 
-/** One line of text, cut at a word when it's too long. */
+const characters = new Intl.Segmenter("en", { granularity: "grapheme" });
+
+/** One line of text, cut at a word when it's too long. Counts whole characters, so an emoji is never cut in half. */
 function shorten(value: unknown): string {
 	if (typeof value !== "string") return "";
 	const text = value.replace(/\s+/g, " ").trim();
 	if (text.length <= MAX_LENGTH) return text;
-	const cut = text.slice(0, MAX_LENGTH);
+	// A character is at least one unit long, but its length has no limit: read no more of them than needed.
+	const kept = characters.segment(text)[Symbol.iterator]().take(MAX_LENGTH).toArray();
+	const cut = kept.map(({ segment }) => segment).join("");
+	if (cut === text) return text;
 	const lastSpace = cut.lastIndexOf(" ");
-	return `${cut.slice(0, lastSpace > 0 ? lastSpace : MAX_LENGTH).replace(/[\s.,;:!?-]+$/, "")}…`;
+	return `${cut.slice(0, lastSpace > 0 ? lastSpace : cut.length).replace(/[\s.,;:!?-]+$/, "")}…`;
 }

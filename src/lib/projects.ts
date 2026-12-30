@@ -87,8 +87,8 @@ export const PROJECTS: Project[] = [
 		role: 'App and backend developer, 2022 to 2023',
 		description: 'An officer finds the driver by number plate and starts a video call. It rings like a normal phone call, even when the phone is locked, and drivers keep their documents in the app. I built the iOS and Android app and the backend behind it.',
 		poster: {
-			src: '/projects/4.png',
-			alt: 'Two phones showing the Du Protect Solutions app: a home screen with tickets and a page of uploaded documents.',
+			src: '/projects/posters/du-protect.webp',
+			alt: 'Two screens from the Du Protect Solutions app: a home screen with a speeding ticket, and a list of uploaded documents such as a license, car registration and passport.',
 		},
 		stack: ['React Native', 'Java', 'Objective-C', 'Django', 'Celery', 'Jitsi', 'WebRTC', 'Docker'],
 	},

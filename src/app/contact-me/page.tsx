@@ -5,10 +5,10 @@ import ProfileBadgeAbout from "@/components/ProfileBadgeAbout";
 export default function Contact() {
   return (
     <div className="w-full bg-stone-950">
-      <main className="relative h-screen w-full">
+      <main className="relative min-h-screen w-full">
         <HeaderBG />
 
-        <div className="z-20 flex h-full w-full flex-col items-center gap-12 px-4 py-36 md:justify-center md:gap-20 md:px-[500px] md:py-12">
+        <div className="z-20 flex min-h-screen w-full flex-col items-center gap-12 px-4 py-36 md:justify-center md:gap-20 md:py-12">
           <ProfileBadgeAbout />
 
           <div className="max-w-[90%] space-y-8 rounded-lg bg-neutral-700/30 bg-clip-padding p-8 text-lg backdrop-blur-lg backdrop-filter md:w-[600px] md:text-4xl">

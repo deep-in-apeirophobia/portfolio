@@ -1,0 +1,132 @@
+import type { OtherWork, Project } from '@/types/project'
+
+export const PROJECTS: Project[] = [
+	{
+		name: 'Logo Diffusion',
+		caption: 'AI logo generator',
+		summary: 'Turns a few words, a sketch or a photo into a logo you can edit.',
+		highlight: '1.4m+ users',
+		role: 'Lead Developer, 2023 to now',
+		description: 'People start from a short description, a rough sketch or a photo, then change one part of the logo while the rest stays as it was. I joined in 2023 and lead development across the web app, the backend, payments and hosting.',
+		poster: {
+			src: '/projects/posters/logo-diffusion.webp',
+			alt: 'Logo Diffusion examples: a logo edited from Dino to Kids in the same style, an LD symbol in colour and in soap foam, a logo stitched on a shoe, owl variations, and logos made from words and a photo.',
+		},
+		stack: ['React', 'FastAPI', 'MongoDB', 'TailwindCSS', 'Stripe', 'Docker', 'Kubernetes'],
+		link: 'https://logodiffusion.com',
+	},
+	{
+		name: 'Infoflo tools',
+		caption: 'Custom business tools',
+		summary: 'A planner, charts, automations, a page builder, forms and tables, all custom built.',
+		role: 'Sole developer, 2023 to 2025',
+		description: 'I built each tool from scratch and on my own. People drag tasks across a calendar, draw trend lines on price charts, connect steps into automations, and put together pages, forms and tables without each one being coded by hand.',
+		poster: {
+			src: '/projects/posters/suite.webp',
+			alt: 'Six business tools side by side: an automation flow, a price chart, a project planner, a page builder, a product table and a form.',
+		},
+		gallery: [
+			{
+				label: 'Charts',
+				src: '/projects/posters/charts.webp',
+				alt: 'A price chart with a trend line and an arrow drawn on it, beside a close-up of the drawing toolbar.',
+			},
+			{
+				label: 'Flow designer',
+				src: '/projects/posters/flow.webp',
+				alt: 'A flow that starts with a new order, checks stock, then sends an email or creates a restock task.',
+			},
+			{
+				label: 'Planner',
+				src: '/projects/posters/planner.webp',
+				alt: 'A project calendar with one task lifted out of its row, as if being dragged.',
+			},
+			{
+				label: 'Page builder',
+				src: '/projects/posters/builder.webp',
+				alt: 'A web page being assembled from blocks, with the list of blocks enlarged beside it.',
+			},
+			{
+				label: 'Forms and tables',
+				src: '/projects/posters/pages.webp',
+				alt: 'A product table with stock levels next to a form for creating a workshop.',
+			},
+		],
+		stack: ['Vue', 'Nuxt', 'TypeScript', 'Pinia', 'Quasar', 'ECharts', 'Vue Flow', 'TailwindCSS'],
+	},
+	{
+		name: 'What Was That About',
+		caption: 'Searchable recordings',
+		summary: 'A desktop app that turns Persian recordings into text you can search.',
+		role: 'My own project',
+		description: 'Long recordings are hard to search, and most tools want you to upload them. This app transcribes Persian audio and video on your own computer, then lets you click a sentence to hear it, take notes and search every recording. If you turn on the optional AI features, you can also ask questions and get summaries. It runs on Windows, Linux and macOS.',
+		poster: {
+			src: '/projects/posters/what-was-that-about.webp',
+			alt: 'The app showing a Persian meeting transcript above its waveform, with one answer about the meeting and two action items enlarged beside it.',
+		},
+		stack: ['Rust', 'Tauri', 'React', 'TypeScript', 'SQLite', 'whisper.cpp'],
+		link: 'https://github.com/deep-in-apeirophobia/what-was-that-about',
+	},
+	{
+		name: 'Nightsky',
+		caption: 'Learn the stars',
+		summary: 'A star chart that teaches you the constellations and shows what your phone is pointing at.',
+		role: 'My own project',
+		description: 'Trace the Big Dipper, follow it to Polaris, then point your phone at the real sky. Nightsky has short challenges, a guided tour of what is up where you are, and a beginner\'s guide. It installs as an app and works offline.',
+		poster: {
+			src: '/projects/posters/nightsky.webp',
+			alt: 'The Big Dipper over a mountain lake at dusk, beside a tour step for the Little Dipper and a live view of Orion on a phone.',
+		},
+		stack: ['JavaScript', 'Canvas', 'PWA', 'Go'],
+		link: 'https://nightsky.atrin.dev',
+	},
+	{
+		name: 'Du Protect Solutions',
+		caption: 'Roadside video calls',
+		summary: 'Lets an officer and a driver talk by video instead of at the car window.',
+		role: 'App and backend developer, 2022 to 2023',
+		description: 'An officer finds the driver by number plate and starts a video call. It rings like a normal phone call, even when the phone is locked, and drivers keep their documents in the app. I built the iOS and Android app and the backend behind it.',
+		poster: {
+			src: '/projects/posters/du-protect.webp',
+			alt: 'Two screens from the Du Protect Solutions app: a home screen with a speeding ticket, and a list of uploaded documents such as a license, car registration and passport.',
+		},
+		stack: ['React Native', 'Java', 'Objective-C', 'Django', 'Celery', 'Jitsi', 'WebRTC', 'Docker'],
+	},
+	{
+		name: 'Online Clinic',
+		caption: 'Doctor visits online',
+		summary: 'Patients find a doctor, start a visit and message the clinic from home.',
+		role: 'Full-stack developer, 2021 to 2022',
+		description: 'Patients choose a doctor, start an online visit, and arrange lab tests and medicine delivery. Doctors see which patients are waiting, answer them, and keep track of their visits and earnings. On a small team, I wrote most of the sign-in and online visit code, front end and backend.',
+		poster: {
+			src: '/projects/posters/online-clinic.webp',
+			alt: 'Online Clinic screens: a list of doctors, a table of visits, a support chat, and totals for open and closed visits.',
+		},
+		stack: ['React', 'Next.js', 'Redux', 'Django', 'PostgreSQL', 'Celery', 'Docker'],
+	},
+	{
+		name: 'Online Wood Shop',
+		caption: 'Marketplace for wood',
+		summary: 'Compare sellers of boards and panels, and pay in cash or by cheque.',
+		role: 'Front-end developer, 2022',
+		description: 'Buyers compare sellers for the same board or panel and pay in cash, or by cheque over one, two or three months. I wrote most of the front end, from search and filters to the cart and payment pages.',
+		poster: {
+			src: '/projects/posters/wood-shop.webp',
+			alt: 'Online Wood Shop screens: a filtered list of boards and panels, a product page, and two sellers offering cash and cheque prices.',
+		},
+		stack: ['React', 'Next.js', 'Redux', 'Material UI', 'Sass'],
+	},
+]
+
+export const ALSO_WORKED_ON: OtherWork[] = [
+	{
+		name: 'EDHTop16',
+		description: 'Early front-end work on a site that tracks competitive Magic: The Gathering tournaments.',
+		link: 'https://edhtop16.com',
+	},
+	{
+		name: 'See the Trafficking Signs',
+		description: 'Deployment, upgrades and mobile fixes for the Joy Smith Foundation\'s awareness site.',
+		link: 'https://traffickingsigns.ca',
+	},
+]

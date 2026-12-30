@@ -1,11 +1,10 @@
 import Chip from "@/components/chip";
 import FooterGraphic from "@/components/FooterGraphic";
 import ProfileBadge from "@/components/ProfileBadge";
-import { Project } from "@/components/Project";
+import Projects from "@/components/projects/Projects";
 import HeroCopy from "@/components/HeroCopy";
 import Services from "@/components/Services";
 import HeroLoom from "@/components/string-art/HeroLoom";
-import { PROJECTS } from '@/lib/projects'
 
 const TECH_FOOTER = ["React", "Vue", "Django", "FastAPI", "Go", "Python", "Docker", "Kubernetes"]
 
@@ -20,12 +19,7 @@ export default function Home() {
 
 			<Services />
 
-			<section id="projects" className="py-12 flex flex-col gap-12">
-				<h4 className="px-8 md:px-20 text-4xl [font-family:var(--font-space-grotesk)]"> Projects </h4>
-				{PROJECTS.map(p => (
-					<Project key={p.name} project={p} />
-				))}
-			</section>
+			<Projects />
 
 			<footer className="bg-black px-12 md:px-20 py-6 w-full flex flex-col md:grid md:grid-cols-3">
 				<div className="w-[200px] h-[200px] self-center md:w-[300px] md:h-[300px]">

@@ -25,7 +25,6 @@ const Menu = () => {
 	return (
 		<MotionConfig reducedMotion="user" transition={reduceMotion ? { duration: 0 } : undefined}>
 			<motion.div
-				layout
 				tabIndex={-1}
 				className="
 					absolute top-10 left-4 md:left-10 p-4 outline-none
@@ -110,30 +109,35 @@ const Menu = () => {
 
 				<AnimatePresence >
 					{open && (
+						// The size itself is animated, not a scale of the whole menu, so the corners and the icon
+						// keep their shape. The padding is on the inner div, or the width couldn't reach 0.
+						// In a row the links are as tall as the icon, so only the width changes.
 						<motion.div
-							initial={{ width: 0}}
-							animate={{ width: 'auto'}}
-							exit={{ width: 0}}
-							className="flex flex-col gap-2 px-4 md:flex-row md:gap-8 md:px-8"
+							initial={{ width: 0, height: 0 }}
+							animate={{ width: 'auto', height: 'auto' }}
+							exit={{ width: 0, height: 0 }}
+							className="shrink-0 md:h-5!"
 						>
-							{LINKS.map(({ href, label }) => (
-								<motion.div
-									key={href}
-									className="text-nowrap"
-									initial={{ opacity: 0, x: -30, y: -5 }}
-									animate={{ opacity: 1, x: 0, y: 0 }}
-									exit={{ opacity: 0, x: 10, y: 5 }}
-								>
-									<Link
-										href={href}
-										aria-current={pathname === href ? "page" : undefined}
-										onClick={closeMenu}
-										className="block py-1 transition-colors hover:text-indigo-200 aria-[current=page]:text-indigo-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-300 rounded px-1 -mx-1 md:py-0"
+							<div className="flex w-max flex-col gap-2 px-4 md:h-full md:flex-row md:items-center md:gap-8 md:px-8">
+								{LINKS.map(({ href, label }) => (
+									<motion.div
+										key={href}
+										className="text-nowrap"
+										initial={{ opacity: 0, x: -30, y: -5 }}
+										animate={{ opacity: 1, x: 0, y: 0 }}
+										exit={{ opacity: 0, x: 10, y: 5 }}
 									>
-										{label}
-									</Link>
-								</motion.div>
-							))}
+										<Link
+											href={href}
+											aria-current={pathname === href ? "page" : undefined}
+											onClick={closeMenu}
+											className="block py-1 transition-colors hover:text-indigo-200 aria-[current=page]:text-indigo-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-300 rounded px-1 -mx-1 md:py-0"
+										>
+											{label}
+										</Link>
+									</motion.div>
+								))}
+							</div>
 						</motion.div>
 					)}
 				</AnimatePresence>

@@ -22,6 +22,8 @@ export type Sidequest = {
 	updatedAt: string;
 	/** The page's own link-preview picture. Without one, the card shows the live page. */
 	image?: string;
+	/** False when the page doesn't let this site show it in a frame. */
+	framable: boolean;
 };
 
 export type Repo = {
@@ -132,8 +134,18 @@ function ownImage(image: string | undefined, page: string): string | undefined {
 	return url.href.startsWith(new URL(".", page).href) ? url.href : undefined;
 }
 
+/** Whether the page's headers let a site at `origin` show it in a frame. Otherwise the browser draws an error there. */
+export function canFrame(headers: Headers, origin: string): boolean {
+	const policies = (headers.get("content-security-policy") ?? "")
+		.split(",")
+		.flatMap((policy) => /(?:^|;)\s*frame-ancestors\b([^;]*)/i.exec(policy)?.[1] ?? []);
+	// With frame-ancestors, browsers ignore X-Frame-Options.
+	if (policies.length === 0) return !headers.has("x-frame-options");
+	return policies.every((sources) => sources.trim().split(/\s+/).some((s) => ["*", "https:", origin].includes(s)));
+}
+
 /** The entry to show, or null. A page with no description anywhere isn't ready to be listed. */
-export function toSidequest(candidate: Candidate, meta: PageMeta): Sidequest | null {
+export function toSidequest(candidate: Candidate, meta: PageMeta, framable = true): Sidequest | null {
 	const description = meta.description ?? candidate.fallbackDescription?.trim();
 	if (meta.noindex || !meta.name || !description) return null;
 	return {
@@ -142,6 +154,7 @@ export function toSidequest(candidate: Candidate, meta: PageMeta): Sidequest | n
 		url: candidate.url,
 		updatedAt: candidate.updatedAt,
 		image: ownImage(meta.image, candidate.url),
+		framable,
 	};
 }
 

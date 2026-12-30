@@ -7,8 +7,11 @@ import * as Sentry from "@sentry/nextjs";
 Sentry.init({
   dsn: "https://b4de28cba3580376a109ba050a6e2b66@o4506240933429248.ingest.us.sentry.io/4508731943616512",
 
+  // Set in the production image only (see the Dockerfile), so a build on a laptop reports nothing.
+  enabled: Boolean(process.env.SENTRY_ENVIRONMENT),
+
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-  tracesSampleRate: 1,
+  tracesSampleRate: 0.1,
 
   // Sentry 11 collects user info, cookies and HTTP bodies unless told otherwise.
   // Keep all three out of events. This is stricter than v8, which attached request

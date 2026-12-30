@@ -47,6 +47,9 @@ export default function Threads({ threads, unit = 'percent', draw = 'none', stag
 						key={i}
 						x1={px(t.x1)} y1={px(t.y1)} x2={px(t.x2)} y2={px(t.y2)}
 						vectorEffect="non-scaling-stroke"
+						// The server can't know the preference, so its HTML has every thread undrawn.
+						// Hydration keeps those attributes; CSS overrides them.
+						className="motion-reduce:[stroke-dasharray:none]"
 						{...motionProps}
 					/>
 				)

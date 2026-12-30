@@ -1,31 +1,81 @@
 "use client"
 
-import { useId, useMemo, useRef } from 'react'
-import { useReducedMotion } from 'motion/react'
+import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react'
+import { motion, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import Threads from './Threads'
 import { cornerEnvelope } from './geometry'
-import { useAttribute, usePointerLight } from './usePointerLight'
+import { usePointerLight } from './usePointerLight'
 
 const THREADS = 30
 const COUNTER_THREADS = 22
 
+/** A small pink light inside a wider indigo one. Reach is a share of the pointer light's radius */
+const PINK = { color: '#f472b6', reach: 0.218, strength: 1 }
+const INDIGO = { color: '#818cf8', reach: 0.393, strength: 0.95 }
+
+/** How a light fades from its centre: [distance, opacity] */
+const FALLOFF = [[0, 1], [0.3, 0.75], [0.6, 0.28], [0.8, 0.08], [1, 0]]
+
+/** The bloom around lit threads: wide, faint strokes, cheaper than a blur filter. [width, opacity] */
+const HALO = [[12, 0.056], [7, 0.088], [3.5, 0.138]]
+
+type LightProps = {
+	light: typeof PINK,
+	x: MotionValue<number>,
+	y: MotionValue<number>,
+	radius: MotionValue<number>,
+	children: ReactNode,
+}
+
+/**
+ * A round, soft-edged window that moves over a fully lit board. The board is
+ * counter-moved so it stays put, and both are their own layers, so following
+ * the pointer moves pixels that are already drawn instead of redrawing them.
+ */
+function Light({ light, x, y, radius, children }: LightProps) {
+	const mounted = useRef(false)
+	useEffect(() => { mounted.current = true }, [])
+	// Whole device pixels, so the hairlines stay sharp
+	const corner = (centre: number) => {
+		const ratio = mounted.current ? window.devicePixelRatio : 1
+		return Math.round((centre - radius.get() * light.reach) * ratio) / ratio
+	}
+	const left = useTransform(() => corner(x.get()))
+	const top = useTransform(() => corner(y.get()))
+	const boardX = useTransform(left, v => -v)
+	const boardY = useTransform(top, v => -v)
+
+	// The pointer light's radius is 0.55 of the board's longer side
+	const size = `${2 * 55 * light.reach}cqmax`
+	const fade = FALLOFF.map(([at, opacity]) => `rgb(0 0 0 / ${opacity * light.strength}) ${at * 100}%`)
+
+	return (
+		<motion.div
+			className="absolute top-0 left-0 overflow-hidden will-change-transform"
+			style={{ x: left, y: top, width: size, height: size, maskImage: `radial-gradient(closest-side, ${fade.join(', ')})` }}
+		>
+			<motion.svg
+				className="absolute top-0 left-0 h-[100cqh] w-[100cqw] max-w-none will-change-transform"
+				style={{ x: boardX, y: boardY }}
+				stroke={light.color}
+			>
+				{children}
+			</motion.svg>
+		</motion.div>
+	)
+}
+
 /**
  * The hero's string-art board at full reach: two corner envelopes whose pins
- * run the width of the viewport, strung in on load. The threads are stroked
- * with one point of light that follows the pointer, so the board reads as
- * thread catching light rather than lines on a grid.
+ * run the width of the viewport, strung in on load. The threads stay grey
+ * except around a point of light that follows the pointer, so the board reads
+ * as thread catching light rather than lines on a grid.
  */
 export default function HeroLoom() {
-	const id = useId()
-	const lightId = `${id}-light`
-	const svgRef = useRef<SVGSVGElement | null>(null)
-	const gradientRef = useRef<SVGRadialGradientElement | null>(null)
+	const threadsId = `${useId()}-threads`
+	const boardRef = useRef<HTMLDivElement | null>(null)
 	const reduceMotion = useReducedMotion()
-
-	const { x, y, radius } = usePointerLight(svgRef, [0.78, 0.28], !reduceMotion, [0.92, 0.06])
-	useAttribute(gradientRef, 'cx', x)
-	useAttribute(gradientRef, 'cy', y)
-	useAttribute(gradientRef, 'r', radius)
+	const pointer = usePointerLight(boardRef, [0.78, 0.28], !reduceMotion, [0.92, 0.06])
 
 	const desktop = useMemo(() => [
 		...cornerEnvelope('tr', THREADS, 0.8, 1.3),
@@ -37,22 +87,25 @@ export default function HeroLoom() {
 	], [])
 
 	return (
-		<svg
-			ref={svgRef}
-			aria-hidden="true"
-			className="absolute inset-0 h-full w-full overflow-hidden"
-		>
-			<defs>
-				<radialGradient ref={gradientRef} id={lightId} gradientUnits="userSpaceOnUse" cx="1100" cy="250" r="800">
-					<stop offset="0" stopColor="#f472b6" stopOpacity="0.95" />
-					<stop offset="0.45" stopColor="#818cf8" stopOpacity="0.6" />
-					<stop offset="1" stopColor="#a3a3a3" stopOpacity="0.18" />
-				</radialGradient>
-			</defs>
-			<g stroke={`url(#${lightId})`} strokeWidth="1" fill="none">
-				<Threads threads={desktop} draw="load" stagger={0.014} className="hidden md:block" />
-				<Threads threads={mobile} draw="load" stagger={0.02} className="md:hidden" />
-			</g>
-		</svg>
+		<div ref={boardRef} aria-hidden="true" className="@container-size absolute inset-0 overflow-hidden">
+			<svg className="absolute inset-0 h-full w-full overflow-hidden">
+				<defs>
+					<g id={threadsId} fill="none">
+						<Threads threads={desktop} draw="load" stagger={0.014} className="hidden md:block" />
+						<Threads threads={mobile} draw="load" stagger={0.02} className="md:hidden" />
+					</g>
+				</defs>
+				<use href={`#${threadsId}`} stroke="#a3a3a3" strokeWidth="1" opacity="0.2" />
+			</svg>
+
+			{[INDIGO, PINK].map(light => (
+				<Light key={light.color} light={light} {...pointer}>
+					{HALO.map(([width, opacity]) => (
+						<use key={width} href={`#${threadsId}`} strokeWidth={width} opacity={opacity} />
+					))}
+					<use href={`#${threadsId}`} strokeWidth="1" />
+				</Light>
+			))}
+		</div>
 	)
 }

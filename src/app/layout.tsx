@@ -24,7 +24,7 @@ const marckScript = Marck_Script({
 
 export const metadata: Metadata = {
 	title: "Atrin's Portfolio",
-	description: "A show case of my work as an export Full-stack Developer",
+	description: "A showcase of my work as an expert full-stack developer",
 };
 
 export default function RootLayout({

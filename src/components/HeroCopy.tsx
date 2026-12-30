@@ -11,7 +11,7 @@ export default function HeroCopy({ className = "" }: { className?: string }) {
 			</h1>
 
 			<p className="mt-8 max-w-2xl text-lg leading-relaxed text-neutral-300 text-pretty md:text-xl md:leading-7">
-				Hi, I&apos;m Atrin, a full-stack developer. I take products from the first commit to production, then keep them fast and stable as they grow. Logo Diffusion, one of my projects, has nearly 1M users and runs 25k generations a week.
+				Hi, I&apos;m Atrin, a full-stack developer. I take products from the first commit to production, then keep them fast and stable as they grow. Logo Diffusion, one of my projects, has 1.4m+ users and runs 25k generations a week.
 			</p>
 
 			<div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">

@@ -1,6 +1,8 @@
+import { SITE_URL } from "@/lib/blog/data";
 import {
 	GITHUB_OWNER,
 	SHARE_ORIGIN,
+	canFrame,
 	headOf,
 	mergeCandidates,
 	readPageMeta,
@@ -83,7 +85,7 @@ async function check(candidate: Candidate): Promise<Sidequest | null> {
 		await res.body?.cancel();
 		return null;
 	}
-	const item = toSidequest(candidate, readPageMeta(await readHead(res)));
+	const item = toSidequest(candidate, readPageMeta(await readHead(res)), canFrame(res.headers, SITE_URL));
 	if (item?.image && !(await isImage(item.image))) return { ...item, image: undefined };
 	return item;
 }

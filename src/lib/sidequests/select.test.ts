@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { headOf, mergeCandidates, readPageMeta, sharesFromSitemap, sitesFromRepos, toSidequest, type Repo } from "./select.ts";
+import { canFrame, headOf, mergeCandidates, readPageMeta, sharesFromSitemap, sitesFromRepos, toSidequest, type Repo } from "./select.ts";
 
 const repo = (over: Partial<Repo>): Repo => ({
 	name: "thing",
@@ -90,6 +90,19 @@ test("no description or noindex means hidden", () => {
 	assert.equal(toSidequest(candidate, { name: "Thing", noindex: false }), null);
 	assert.equal(toSidequest(candidate, { name: "Thing", description: "A thing", noindex: true }), null);
 	assert.equal(toSidequest({ ...candidate, fallbackDescription: "From GitHub" }, { name: "Thing", noindex: false })?.description, "From GitHub");
+});
+
+test("a page that refuses frames isn't framed", () => {
+	const ok = (headers: Record<string, string>) => canFrame(new Headers(headers), "https://atrin.dev");
+	const csp = (value: string) => ok({ "content-security-policy": value });
+	assert.equal(ok({}), true);
+	assert.equal(ok({ "x-frame-options": "DENY" }), false);
+	assert.equal(csp("default-src 'none'"), true);
+	assert.equal(csp("default-src 'none'; frame-ancestors 'none'; base-uri 'none'"), false);
+	assert.equal(csp("frame-ancestors 'self'"), false);
+	assert.equal(csp("frame-ancestors 'self' https://atrin.dev"), true);
+	assert.equal(csp("frame-ancestors *, frame-ancestors 'none'"), false);
+	assert.equal(ok({ "x-frame-options": "DENY", "content-security-policy": "frame-ancestors https://atrin.dev" }), true);
 });
 
 test("only a picture the page hosts itself is used", () => {

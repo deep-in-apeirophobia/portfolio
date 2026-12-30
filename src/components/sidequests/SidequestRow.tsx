@@ -98,7 +98,8 @@ export default function SidequestRow({ items }: { items: Sidequest[] }) {
  * The page's own preview picture, or else the page itself at a quarter of its
  * size. The live page can run scripts but can't be clicked or focused, open
  * windows, or navigate this one. It isn't loaded until the card scrolls into
- * view. The string figure shows until either loads.
+ * view. The string figure shows until either loads, and stays when the page
+ * has no picture and can't be framed.
  */
 function Preview({ item }: { item: Sidequest }) {
 	const ref = useRef<HTMLDivElement | null>(null)
@@ -112,7 +113,7 @@ function Preview({ item }: { item: Sidequest }) {
 				// Straight from the project, so it goes away when the project does; next/image would keep a copy.
 				// eslint-disable-next-line @next/next/no-img-element
 				<img src={item.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-			) : seen && (
+			) : seen && item.framable && (
 				<iframe
 					src={item.url}
 					title={item.name}

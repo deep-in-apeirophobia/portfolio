@@ -37,8 +37,8 @@ export default function Services() {
 			</div>
 			<ul className="mt-10 mr-(--gutter) max-w-[112rem]">
 				{SERVICES.map(({ name, description, figure }) => (
-					<li key={name} className="grid grid-cols-[minmax(min-content,1fr)_minmax(0,4rem)] items-center gap-x-6 gap-y-4 border-t border-neutral-800 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)_auto] md:gap-x-8 md:py-8 lg:gap-x-12">
-						<h3 className="text-item">{name}</h3>
+					<li key={name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,4rem)] items-center gap-x-6 gap-y-4 border-t border-neutral-800 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)_auto] md:gap-x-8 md:py-8 lg:gap-x-12">
+						<h3 className="text-item wrap-break-word">{name}</h3>
 						<p className="col-span-2 max-w-3xl text-lg leading-relaxed text-neutral-300 text-pretty md:col-span-1">{description}</p>
 						<Figure kind={figure} className="col-start-2 row-start-1 aspect-square w-full text-indigo-300 md:col-start-3 md:w-20 lg:w-28" />
 					</li>

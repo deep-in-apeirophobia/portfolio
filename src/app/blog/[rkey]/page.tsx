@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import Chip from "@/components/chip";
+import ExternalLink from "@/components/ExternalLink";
 import PageMain from "@/components/PageMain";
 import { LeafletContent } from "@/components/blog/LeafletContent";
 import { safeHref } from "@/components/blog/links";
@@ -130,12 +131,10 @@ export default async function PostPage({ params }: Params) {
 								Discuss on Bluesky
 							</a>
 						)}
-						<a
-							href={SUBSCRIBE_URL}
-							className="rounded-sm py-2.5 text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
+						<ExternalLink href={SUBSCRIBE_URL} className="rounded-sm py-2.5 text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
 						>
 							Subscribe with Bluesky
-						</a>
+						</ExternalLink>
 					</div>
 				</footer>
 			</article>

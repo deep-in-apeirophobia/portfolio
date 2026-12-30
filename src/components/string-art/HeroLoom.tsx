@@ -82,7 +82,12 @@ export default function HeroLoom({ quiet = false }: { quiet?: boolean }) {
 	const threadsId = `${useId()}-threads`
 	const boardRef = useRef<HTMLDivElement | null>(null)
 	const reduceMotion = useReducedMotion()
-	const pointer = usePointerLight(boardRef, quiet ? [0.86, 0.3] : [0.78, 0.28], !reduceMotion, [0.92, 0.06])
+	const pointer = usePointerLight(boardRef, width => {
+		// Phones have an empty corner for it. In between, it sits under the header's links and beside the text.
+		if (width < 768) return [0.92, 0.06]
+		if (width < 1100) return [1, 0.32]
+		return quiet ? [0.86, 0.32] : [0.78, 0.28]
+	}, !reduceMotion)
 	const [lit, setLit] = useState(false)
 	useEffect(() => {
 		const stringing = boardRef.current?.getAnimations({ subtree: true }) ?? []

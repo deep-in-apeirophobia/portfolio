@@ -8,11 +8,10 @@ const spring = { damping: 30, stiffness: 90, restDelta: 0.001 }
 
 /**
  * A point of light that follows the pointer within `ref`, in that element's
- * own pixel space, resting at `idle` (fractions of the box) until the pointer
- * arrives, or at `idleNarrow` where the window is too narrow for the light to
- * clear the text. Returned values are already sprung.
+ * own pixel space, resting at `idle` until the pointer arrives. That is
+ * fractions of the box, for a window of a given width. Returned values are already sprung.
  */
-export function usePointerLight(ref: RefObject<Element | null>, idle: [number, number], enabled = true, idleNarrow?: [number, number]) {
+export function usePointerLight(ref: RefObject<Element | null>, idle: (width: number) => [number, number], enabled = true) {
 	const xPoint = useMotionValue(0)
 	const yPoint = useMotionValue(0)
 	const radius = useMotionValue(600)
@@ -25,7 +24,7 @@ export function usePointerLight(ref: RefObject<Element | null>, idle: [number, n
 		const rest = () => {
 			const r = el.getBoundingClientRect()
 			radius.set(Math.max(r.width, r.height) * 0.55)
-			const at = idleNarrow && window.matchMedia('(max-width: 1099px)').matches ? idleNarrow : idle
+			const at = idle(window.innerWidth)
 			return { x: r.width * at[0], y: r.height * at[1] }
 		}
 		const start = rest()
@@ -52,7 +51,7 @@ export function usePointerLight(ref: RefObject<Element | null>, idle: [number, n
 			window.removeEventListener('pointermove', onMove)
 			window.removeEventListener('resize', onResize)
 		}
-	// idle is a tuple literal at every call site; the ref and flag are what can change
+	// idle says the same thing on every render; the ref and flag are what can change
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ref, enabled])
 

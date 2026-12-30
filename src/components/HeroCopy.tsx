@@ -7,8 +7,9 @@ export default function HeroCopy({ className = "" }: { className?: string }) {
 			<h1 id="hero-title" className="max-w-5xl text-title text-balance">
 				I build the app, ship it, and keep it standing when
 				{/* The space is inside the span, or screen readers run the two words together.
-				    A fixed line height keeps the handwriting from making its line taller. */}
-				<span className="font-script text-[1.15em] font-normal leading-[0] tracking-normal text-indigo-300">{' '}<span className="whitespace-nowrap">a million people</span></span>{' '}
+				    The phrase stays on one line unless very large text leaves no room for it, and
+				    its line height keeps the handwriting from making that line taller. */}
+				<span>{' '}<span className="inline-block max-w-full font-script text-[1.15em] font-normal leading-[0.8] tracking-normal text-indigo-300">a million people</span></span>{' '}
 				<span className="whitespace-nowrap">show up.</span>
 			</h1>
 

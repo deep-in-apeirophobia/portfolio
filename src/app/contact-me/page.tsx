@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ExternalLink from "@/components/ExternalLink";
 import EmailButton from "@/components/EmailButton";
 import PageMain from "@/components/PageMain";
 import { CopyButton } from "@/components/blog/CopyButton";
@@ -17,6 +18,8 @@ const ELSEWHERE = [
 	{ label: "Second email", href: `mailto:${SECONDARY_EMAIL}`, text: SECONDARY_EMAIL },
 ];
 
+const link = "inline-block rounded-sm py-2.5 text-stone-100 underline decoration-stone-600 underline-offset-4 transition-colors wrap-anywhere hover:decoration-stone-300";
+
 export default function Contact() {
 	return (
 		<PageMain
@@ -28,12 +31,13 @@ export default function Contact() {
 					<EmailButton className="min-h-14 px-8 text-xl" />
 					<CopyButton text={PRIMARY_EMAIL} label="Copy address" className="min-h-11 px-3 text-base" />
 				</div>
-				<dl className="mt-16 grid w-fit max-w-full grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-8 border-t border-stone-800 pt-6">
+				<dl className="mt-16 w-fit max-w-full border-t border-stone-800 pt-6">
 					{ELSEWHERE.map(({ label, href, text }) => (
-						<div key={label} className="contents">
-							<dt className="text-stone-400">{label}</dt>
-							<dd>
-								<a href={href} className="inline-block rounded-sm py-2.5 text-stone-100 underline decoration-stone-600 underline-offset-4 transition-colors wrap-anywhere hover:decoration-stone-300">{text}</a>
+						// The value goes under its label when large text leaves no room beside it.
+						<div key={label} className="flex flex-wrap items-baseline gap-x-6">
+							<dt className="w-28 text-stone-400">{label}</dt>
+							<dd className="min-w-0">
+								{href.startsWith("mailto:") ? <a href={href} className={link}>{text}</a> : <ExternalLink href={href} className={link}>{text}</ExternalLink>}
 							</dd>
 						</div>
 					))}

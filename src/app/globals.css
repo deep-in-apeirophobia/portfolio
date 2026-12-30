@@ -101,8 +101,9 @@
   --foreground: #ededed;
 
   /* The space between the text and the edge of the page, on every page. */
-  --gutter: 2rem;
-  --title-size: clamp(2rem, 10.4vw, 2.5rem);
+  --gutter: min(2rem, 10vw);
+  /* Grows with the window and with the visitor's text size, but always leaves the headline room. */
+  --title-size: min(2.5rem, 8.6vw + 0.35rem);
   --lead-size: 1.125rem;
 }
 

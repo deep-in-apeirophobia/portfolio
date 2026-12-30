@@ -144,7 +144,7 @@ export function LoadingScreenOverlay({
 						stroke="url(#page-loader-gradient)"
 						strokeWidth={1}
 						strokeLinecap="round"
-						style={{ animationDelay: `${Math.floor(Math.pow(71, i) % (LINES.length / 2)) * 110}ms` }}
+						style={{ animationDelay: `${(i * 13) % (LINES.length / 2) * 110}ms` }}
 					/>
 				))}
 			</svg>

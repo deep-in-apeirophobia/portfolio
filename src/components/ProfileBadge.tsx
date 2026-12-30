@@ -15,10 +15,12 @@ export default function ProfileBadge() {
 
 	return (
 		<div
-			className="
+			// On phones the open badge would cover the hero's email button, so it waits for the first
+			// scroll and then shows only the photo, without the greeting folding away over the button
+			className={`
 				rounded-full  group 
 				fixed bottom-10 right-10 overflow-hidden
-				 z-40 p-1"
+				 z-40 p-1 ${state === 'open' ? 'max-md:invisible' : ''}`}
 		>
 			<div className="
 				w-full h-full
@@ -44,7 +46,7 @@ export default function ProfileBadge() {
 							initial={{ opacity: 0, x: -30, width: 0}}
 							animate={{ opacity: 1, x: 0, width: '14ch'}}
 							exit={{ opacity: 0, x: 10, width: 0}}
-							className="px-4 overflow-hidden text-nowrap"
+							className="px-4 overflow-hidden text-nowrap max-md:hidden"
 						>
 							Hi, I&apos;m Atrin!
 						</motion.span>

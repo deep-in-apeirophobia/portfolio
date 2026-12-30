@@ -13,6 +13,7 @@ import {
 	type Repo,
 	type Sidequest,
 } from "./select";
+import { readImage, shrink } from "./pictures";
 
 /** How long an answer is reused as it is. GitHub allows 60 anonymous requests an hour. */
 const MAX_AGE_MS = 5 * 60_000;
@@ -24,6 +25,10 @@ const MAX_STALE_MS = 60 * 60_000;
 /** After a failure, look again sooner. */
 const RETRY_AGE_MS = 2 * 60_000;
 const TIMEOUT_MS = 8_000;
+/** A card reads fine without its picture, so a slow one doesn't hold up the list. */
+const PICTURE_TIMEOUT_MS = 3_000;
+/** How long the whole check may take. What hasn't answered by then is left out this time. */
+const DEADLINE_MS = 12_000;
 const MAX_HEAD_CHARS = 256 * 1024;
 
 export type Sidequests = {
@@ -38,17 +43,20 @@ export type Sidequests = {
  * taken down could stay listed. Redirects count as not public: they usually
  * lead to a login.
  */
-async function anonymousGet(url: string, accept: string): Promise<Response> {
+async function anonymousGet(url: string, accept: string, deadline: AbortSignal): Promise<Response> {
 	const get = () =>
 		fetch(url, {
 			cache: "no-store",
 			credentials: "omit",
 			redirect: "manual",
 			headers: { accept, "user-agent": "sidequests" },
-			signal: AbortSignal.timeout(TIMEOUT_MS),
+			signal: AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), deadline]),
 		});
 	// One more try when the network fails. An HTTP error is an answer, so it stands.
-	const res = await get().catch(get);
+	const res = await get().catch((err) => {
+		if (deadline.aborted) throw err;
+		return get();
+	});
 	if (res.status !== 200) {
 		await res.body?.cancel();
 		throw new Error(`${url} answered HTTP ${res.status}`);
@@ -78,8 +86,10 @@ async function readHead(res: Response): Promise<string> {
 	throw new Error(`${res.url} has no </head> in its first ${MAX_HEAD_CHARS} characters`);
 }
 
-async function check(candidate: Candidate): Promise<Sidequest | null> {
-	const res = await anonymousGet(candidate.url, "text/html");
+type Checked = { item: Sidequest; pictures: [string, Buffer][] };
+
+async function check(candidate: Candidate, deadline: AbortSignal): Promise<Checked | null> {
+	const res = await anonymousGet(candidate.url, "text/html", deadline);
 	const listed =
 		res.headers.get("content-type")?.startsWith("text/html") &&
 		!/\b(noindex|none)\b/i.test(res.headers.get("x-robots-tag") ?? "");
@@ -88,55 +98,68 @@ async function check(candidate: Candidate): Promise<Sidequest | null> {
 		return null;
 	}
 	const item = toSidequest(candidate, readPageMeta(await readHead(res)), canFrame(res.headers, SITE_URL));
-	if (item?.image && !(await isImage(item.image))) return { ...item, image: undefined };
-	return item;
+	if (!item) return null;
+	const picture = item.image && (await smallPicture(item.image));
+	return picture
+		? { item: { ...item, image: `/sidequests/picture/${picture.name}` }, pictures: picture.files }
+		: { item: { ...item, image: undefined }, pictures: [] };
 }
 
-async function isImage(url: string): Promise<boolean> {
+async function smallPicture(url: string) {
 	try {
-		const res = await anonymousGet(url, "image/*");
-		await res.body?.cancel();
-		return res.headers.get("content-type")?.startsWith("image/") ?? false;
+		const image = await readImage(await anonymousGet(url, "image/*", AbortSignal.timeout(PICTURE_TIMEOUT_MS)));
+		return image && (await shrink(image));
 	} catch {
-		return false;
+		return null;
 	}
 }
 
-async function load(): Promise<Sidequests> {
+type Loaded = Sidequests & { pictures: Map<string, Buffer> };
+
+async function load(): Promise<Loaded> {
+	const deadline = AbortSignal.timeout(DEADLINE_MS);
 	const sources = await Promise.allSettled([
-		anonymousGet(`https://api.github.com/users/${GITHUB_OWNER}/repos?per_page=100&sort=pushed`, "application/vnd.github+json")
+		anonymousGet(`https://api.github.com/users/${GITHUB_OWNER}/repos?per_page=100&sort=pushed`, "application/vnd.github+json", deadline)
 			.then((res) => res.json())
 			.then((repos) => sitesFromRepos(repos as Repo[])),
-		anonymousGet(`${SHARE_ORIGIN}/sitemap.xml`, "application/xml")
+		anonymousGet(`${SHARE_ORIGIN}/sitemap.xml`, "application/xml", deadline)
 			.then((res) => res.text())
 			.then(sharesFromSitemap),
 	]);
 	const [sites, shares] = sources.map((s) => (s.status === "fulfilled" ? s.value : []));
-	const checks = await Promise.allSettled(mergeCandidates(sites, shares).map(check));
+	const checks = await Promise.allSettled(mergeCandidates(sites, shares).map((candidate) => check(candidate, deadline)));
 
 	for (const result of [...sources, ...checks]) {
 		if (result.status === "rejected") console.warn("[sidequests]", result.reason);
 	}
+	const found = checks.flatMap((c) => (c.status === "fulfilled" && c.value ? [c.value] : []));
 	return {
-		items: checks
-			.flatMap((c) => (c.status === "fulfilled" && c.value ? [c.value] : []))
+		pictures: new Map(found.flatMap(({ pictures }) => pictures)),
+		items: found
+			.map(({ item }) => item)
 			.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
 		complete: [...sources, ...checks].every((r) => r.status === "fulfilled"),
 	};
 }
 
-let latest: { loadedAt: number; list: Sidequests } | undefined;
-let loading: Promise<Sidequests> | undefined;
+/**
+ * Kept on the process, not in this module: Next bundles the page and the
+ * picture route apart, and each bundle has its own copy of the module.
+ */
+const kept = globalThis as typeof globalThis & {
+	sidequests?: { latest?: { loadedAt: number; list: Loaded }; loading?: Promise<Loaded> };
+};
+const memory = (kept.sidequests ??= {});
 
 /** Everything of Atrin's that an anonymous visitor can open right now, newest first. Never throws. */
 export function listSidequests(): Promise<Sidequests> {
-	return (loading ??= load()
+	return (memory.loading ??= load()
 		.then((list) => {
-			latest = { loadedAt: Date.now(), list };
+			memory.latest = { loadedAt: Date.now(), list };
 			return list;
 		})
 		.finally(() => {
-			loading = undefined;
+			memory.loading = undefined;
 		}));
 }
 
@@ -145,9 +168,15 @@ export function listSidequests(): Promise<Sidequests> {
  * getting old is refreshed behind the visitor's back, for the next one.
  */
 export function knownSidequests(): Sidequests | undefined {
+	const { latest } = memory;
 	if (!latest) return undefined;
 	const age = Date.now() - latest.loadedAt;
 	if (age > MAX_STALE_MS) return undefined;
 	if (age > (latest.list.complete ? MAX_AGE_MS : RETRY_AGE_MS)) void listSidequests();
 	return latest.list;
+}
+
+/** A small copy of a listed project's own preview picture, by file name. */
+export function sidequestPicture(file: string): Buffer | undefined {
+	return memory.latest?.list.pictures.get(file);
 }

@@ -21,7 +21,7 @@ export default function SidequestsPage() {
 		<PageMain title="Sidequests" intro={<p>Small things I build on the side. If it&apos;s here, it&apos;s live and you can open it.</p>}>
 			<div className="mt-12 md:mt-16">
 				{known ? (
-					<List {...known} />
+					<List items={known.items} complete={known.complete} />
 				) : (
 					<Suspense
 						fallback={
@@ -40,7 +40,8 @@ export default function SidequestsPage() {
 }
 
 async function Checked() {
-	return <List {...(await listSidequests())} />;
+	const { items, complete } = await listSidequests();
+	return <List items={items} complete={complete} />;
 }
 
 function List({ items, complete }: Sidequests) {

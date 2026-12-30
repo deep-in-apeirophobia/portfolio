@@ -10,6 +10,9 @@ import { cornerEnvelope } from '@/components/string-art/geometry'
 import { EXTRAS } from '@/lib/sidequests/extras'
 import type { Sidequest } from '@/lib/sidequests/select'
 
+/** How wide a card's picture is. */
+const SIZES = "(min-width: 480px) 384px, 82vw"
+
 /** The same project always gets the same figure. */
 function figureFor(name: string) {
 	const seed = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
@@ -91,11 +94,19 @@ function Preview({ item, first }: { item: Sidequest, first: boolean }) {
 				<Threads threads={figureFor(item.name)} draw="view" />
 			</svg>
 			{item.image ? (
-				// Straight from the project, so it goes away when the project does; next/image would keep a copy.
+				// Served from the list itself, so it goes away when the project does; next/image would keep a copy.
 				// eslint-disable-next-line @next/next/no-img-element
-				<img src={item.image} alt="" loading={loading} fetchPriority={first ? 'high' : undefined} className="absolute inset-0 h-full w-full object-cover" />
+				<img
+					src={`${item.image}-800.webp`}
+					srcSet={`${item.image}-400.webp 400w, ${item.image}-800.webp 800w`}
+					sizes={SIZES}
+					alt=""
+					loading={loading}
+					fetchPriority={first ? 'high' : undefined}
+					className="absolute inset-0 h-full w-full object-cover"
+				/>
 			) : picture ? (
-				<Image src={picture} alt="" fill loading={loading} sizes="(min-width: 480px) 384px, 82vw" className="object-cover" />
+				<Image src={picture} alt="" fill loading={loading} sizes={SIZES} className="object-cover" />
 			) : seen && item.framable && (
 				<iframe
 					src={item.url}

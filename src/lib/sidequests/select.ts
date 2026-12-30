@@ -20,7 +20,7 @@ export type Sidequest = {
 	description: string;
 	url: string;
 	updatedAt: string;
-	/** The page's own link-preview picture. Without one, the card shows the live page. */
+	/** The page's own link-preview picture; once checked, the address of the small copies of it, without the width. */
 	image?: string;
 	/** False when the page doesn't let this site show it in a frame. */
 	framable: boolean;

@@ -28,7 +28,7 @@ export default function Figure({ kind, className }: { kind: FigureKind, classNam
 	return (
 		<svg aria-hidden="true" className={`overflow-visible ${className ?? ''}`}>
 			<g stroke="currentColor" strokeWidth="1" fill="none">
-				<Threads threads={threads} draw="view" stagger={0.025} duration={0.9} />
+				<Threads threads={threads} draw="view" stagger={0.025} />
 			</g>
 		</svg>
 	)

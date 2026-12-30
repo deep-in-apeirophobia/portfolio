@@ -11,12 +11,12 @@ export default function EmailButton({ children = "Email me", className }: EmailB
 		<a
 			href={`mailto:${PRIMARY_EMAIL}`}
 			className={twMerge(
-				"inline-flex min-h-12 items-center gap-3 rounded-full bg-indigo-600 px-6 text-lg font-medium text-white",
-				"transition-colors duration-200 ease-out hover:bg-indigo-500 active:bg-indigo-700",
+				"inline-flex min-h-12 max-w-full flex-wrap items-center gap-x-3 rounded-3xl bg-indigo-600 px-6 py-2 text-lg font-medium text-white",
+				"transition-colors duration-200 ease-out hover:bg-indigo-700",
 				className,
 			)}
 		>
-			{children}
+			{children}{" "}
 			<span className="text-sm font-normal text-indigo-100">{PRIMARY_EMAIL}</span>
 		</a>
 	)

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import Threads from './Threads'
 import { cornerEnvelope } from './geometry'
@@ -70,21 +70,32 @@ function Light({ light, x, y, radius, children }: LightProps) {
  * run the width of the viewport, strung in on load. The threads stay grey
  * except around a point of light that follows the pointer, so the board reads
  * as thread catching light rather than lines on a grid.
+ *
+ * The threads string in from the first paint. The light has to know where the
+ * pointer rests, so it comes up once the scripts are running.
+ *
+ * `quiet` is the board behind the other pages: only the corner opposite the
+ * text, and a dimmer light.
  */
-export default function HeroLoom() {
+export default function HeroLoom({ quiet = false }: { quiet?: boolean }) {
 	const threadsId = `${useId()}-threads`
 	const boardRef = useRef<HTMLDivElement | null>(null)
 	const reduceMotion = useReducedMotion()
-	const pointer = usePointerLight(boardRef, [0.78, 0.28], !reduceMotion, [0.92, 0.06])
+	const pointer = usePointerLight(boardRef, quiet ? [0.86, 0.3] : [0.78, 0.28], !reduceMotion, [0.92, 0.06])
+	const [lit, setLit] = useState(false)
+	useEffect(() => {
+		const frame = requestAnimationFrame(() => setLit(true))
+		return () => cancelAnimationFrame(frame)
+	}, [])
 
-	const desktop = useMemo(() => [
+	const desktop = useMemo(() => quiet ? cornerEnvelope('tr', 24, 0.55, 1.1) : [
 		...cornerEnvelope('tr', THREADS, 0.8, 1.3),
 		...cornerEnvelope('bl', COUNTER_THREADS, 0.62, 0.95),
-	], [])
-	const mobile = useMemo(() => [
+	], [quiet])
+	const mobile = useMemo(() => quiet ? cornerEnvelope('tr', 18, 0.9, 0.7) : [
 		...cornerEnvelope('tr', 22, 1.15, 0.72),
 		...cornerEnvelope('bl', 18, 0.9, 0.42),
-	], [])
+	], [quiet])
 
 	return (
 		<div ref={boardRef} aria-hidden="true" className="@container-size absolute inset-0 overflow-hidden">
@@ -98,14 +109,16 @@ export default function HeroLoom() {
 				<use href={`#${threadsId}`} stroke="#a3a3a3" strokeWidth="1" opacity="0.2" />
 			</svg>
 
-			{[INDIGO, PINK].map(light => (
-				<Light key={light.color} light={light} {...pointer}>
-					{HALO.map(([width, opacity]) => (
-						<use key={width} href={`#${threadsId}`} strokeWidth={width} opacity={opacity} />
-					))}
-					<use href={`#${threadsId}`} strokeWidth="1" />
-				</Light>
-			))}
+			<div className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${!lit ? 'opacity-0' : quiet ? 'opacity-60' : ''}`}>
+				{[INDIGO, PINK].map(light => (
+					<Light key={light.color} light={light} {...pointer}>
+						{HALO.map(([width, opacity]) => (
+							<use key={width} href={`#${threadsId}`} strokeWidth={width} opacity={opacity} />
+						))}
+						<use href={`#${threadsId}`} strokeWidth="1" />
+					</Light>
+				))}
+			</div>
 		</div>
 	)
 }

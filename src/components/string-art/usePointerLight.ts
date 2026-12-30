@@ -9,7 +9,8 @@ const spring = { damping: 30, stiffness: 90, restDelta: 0.001 }
 /**
  * A point of light that follows the pointer within `ref`, in that element's
  * own pixel space, resting at `idle` (fractions of the box) until the pointer
- * arrives. Returned values are already sprung.
+ * arrives, or at `idleNarrow` where the window is too narrow for the light to
+ * clear the text. Returned values are already sprung.
  */
 export function usePointerLight(ref: RefObject<Element | null>, idle: [number, number], enabled = true, idleNarrow?: [number, number]) {
 	const xPoint = useMotionValue(0)
@@ -24,7 +25,7 @@ export function usePointerLight(ref: RefObject<Element | null>, idle: [number, n
 		const rest = () => {
 			const r = el.getBoundingClientRect()
 			radius.set(Math.max(r.width, r.height) * 0.55)
-			const at = idleNarrow && window.matchMedia('(max-width: 767px)').matches ? idleNarrow : idle
+			const at = idleNarrow && window.matchMedia('(max-width: 1099px)').matches ? idleNarrow : idle
 			return { x: r.width * at[0], y: r.height * at[1] }
 		}
 		const start = rest()

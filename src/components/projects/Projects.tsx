@@ -26,14 +26,18 @@ export default function Projects() {
 					<ul className="mt-3 max-w-3xl space-y-2">
 						{ALSO_WORKED_ON.map(work => (
 							<li key={work.name} className="text-stone-300 text-pretty">
-								<a
-									href={work.link}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="rounded-sm text-stone-100 underline decoration-stone-600 underline-offset-4 hover:decoration-stone-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300"
-								>
-									{work.name}<span className="sr-only"> (opens in a new tab)</span>
-								</a>
+								{work.link ? (
+									<a
+										href={work.link}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="rounded-sm text-stone-100 underline decoration-stone-600 underline-offset-4 hover:decoration-stone-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300"
+									>
+										{work.name}<span className="sr-only"> (opens in a new tab)</span>
+									</a>
+								) : (
+									<span className="text-stone-100">{work.name}</span>
+								)}
 								{' '}<span className="text-stone-400">{work.description}</span>
 							</li>
 						))}

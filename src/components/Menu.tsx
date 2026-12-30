@@ -26,8 +26,9 @@ const Menu = () => {
 		<MotionConfig reducedMotion="user" transition={reduceMotion ? { duration: 0 } : undefined}>
 			<motion.div
 				layout
+				tabIndex={-1}
 				className="
-					absolute top-10 left-4 md:left-10 p-4
+					absolute top-10 left-4 md:left-10 p-4 outline-none
 					border-solid bg-neutral-800  overflow-hidden
 					flex flex-row items-start md:items-center z-50 "
 				style={{ borderRadius: 26 }}
@@ -38,8 +39,9 @@ const Menu = () => {
 					closeMenu()
 				}}
 				onBlur={(e) => {
-					// Tabbing out closes it, so it doesn't stay on top of the page.
-					if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+					// Leaving closes it, so it doesn't stay on top of the page. Moving focus out of the
+					// document has no relatedTarget; a click on the menu's own padding does, see tabIndex.
+					if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
 				}}
 			>
 

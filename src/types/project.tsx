@@ -24,5 +24,6 @@ export type Project = {
 export type OtherWork = {
 	name: string,
 	description: string,
-	link: string,
+	/** Left out for work that isn't public. */
+	link?: string,
 }

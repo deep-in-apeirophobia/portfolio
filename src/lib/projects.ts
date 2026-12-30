@@ -7,7 +7,7 @@ export const PROJECTS: Project[] = [
 		summary: 'Turns a few words, a sketch or a photo into a logo you can edit.',
 		highlight: '1.4m+ users',
 		role: 'Lead Developer, 2023 to now',
-		description: 'People start from a short description, a rough sketch or a photo, then change one part of the logo while the rest stays as it was. I joined in 2023 and lead development across the web app, the backend, payments and hosting.',
+		description: 'People start from a short description, a rough sketch or a photo, then change one part of the logo while the rest stays as it was. I joined in 2023 and lead development across the web app, the backend, payments and hosting. I built its image editor, and cut the backend\'s response time from over five seconds to under 200 ms.',
 		poster: {
 			src: '/projects/posters/logo-diffusion.webp',
 			alt: 'Logo Diffusion examples: a logo edited from Dino to Kids in the same style, an LD symbol in colour and in soap foam, a logo stitched on a shoe, owl variations, and logos made from words and a photo.',
@@ -20,7 +20,7 @@ export const PROJECTS: Project[] = [
 		caption: 'Custom business tools',
 		summary: 'A planner, charts, automations, a page builder, forms and tables, all custom built.',
 		role: 'Sole developer, 2023 to 2025',
-		description: 'I built each tool from scratch and on my own. People drag tasks across a calendar, draw trend lines on price charts, connect steps into automations, and put together pages, forms and tables without each one being coded by hand.',
+		description: 'I built each tool from scratch and on my own. People drag tasks across a calendar, mark up candlestick charts with trend lines, Fibonacci levels and moving averages, connect steps into automations, and put together pages, forms and tables without each one being coded by hand.',
 		poster: {
 			src: '/projects/posters/suite.webp',
 			alt: 'Six business tools side by side: an automation flow, a price chart, a project planner, a page builder, a product table and a form.',
@@ -128,5 +128,9 @@ export const ALSO_WORKED_ON: OtherWork[] = [
 		name: 'See the Trafficking Signs',
 		description: 'Deployment, upgrades and mobile fixes for the Joy Smith Foundation\'s awareness site.',
 		link: 'https://traffickingsigns.ca',
+	},
+	{
+		name: 'Meeting transcription service',
+		description: 'Built with a team of four to transcribe and sort live meetings, with an audio player that keeps its place in the transcript.',
 	},
 ]

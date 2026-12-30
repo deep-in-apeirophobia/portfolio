@@ -1,26 +1,9 @@
 import type { Metadata } from "next";
-import { Atma, Marck_Script, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import { atma, marckScript, spaceGrotesk } from "./fonts";
 import Menu from "@/components/Menu";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import LoadingScreenProvider from "@/components/LoadingScreen";
-
-const spaceGrotesk = Space_Grotesk({
-	variable: "--font-space-grotesk",
-	subsets: ["latin"],
-});
-
-const atma = Atma({
-	variable: "--font-atma",
-	subsets: ["latin"],
-	weight: ["300", "400", "500", "700"]
-});
-
-const marckScript = Marck_Script({
-	variable: "--font-marck-script",
-	weight: '400',
-	subsets: ['latin']
-});
 
 export const metadata: Metadata = {
 	title: "Atrin's Portfolio",

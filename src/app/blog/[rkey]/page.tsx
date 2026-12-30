@@ -34,7 +34,7 @@ function decodeSegment(segment: string): string {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	const { rkey: segment } = await params;
 	const [post, publication] = await Promise.all([getPost(rkeyFromSegment(segment)), getPublication()]);
-	if (!post) return {};
+	if (!post) return { title: "Post not found · Atrin Hojjat" };
 	const { record } = post;
 	const cover = record.coverImage?.ref?.$link;
 	return {

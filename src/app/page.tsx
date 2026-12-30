@@ -3,6 +3,7 @@ import FooterGraphic from "@/components/FooterGraphic";
 import ProfileBadge from "@/components/ProfileBadge";
 import { Project } from "@/components/Project";
 import HeroCopy from "@/components/HeroCopy";
+import Services from "@/components/Services";
 import HeroLoom from "@/components/string-art/HeroLoom";
 import type { Project as ProjectType } from '@/types/project'
 
@@ -78,6 +79,8 @@ export default function Home() {
 				<HeroLoom />
 				<HeroCopy className="relative z-10 w-full max-w-6xl px-8 pt-32 pb-24 md:px-20 2xl:px-[150px]" />
 			</main>
+
+			<Services />
 
 			<section id="projects" className="py-12 flex flex-col gap-12">
 				<h4 className="px-8 md:px-20 text-4xl [font-family:var(--font-space-grotesk)]"> Projects </h4>

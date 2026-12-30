@@ -1,129 +1,142 @@
 'use client'
-import { motion, AnimatePresence } from "motion/react"
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "motion/react"
 import Link from "next/link";
-import { useState } from "react"
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react"
+
+const LINKS = [
+	{ href: "/", label: "Home" },
+	{ href: "/contact-me", label: "Contact Me" },
+	{ href: "/blog", label: "Blog" },
+	{ href: "/sidequests", label: "Sidequests" },
+	{ href: "/about", label: "About" },
+];
 
 const Menu = () => {
 	const [open, setOpen] = useState(false);
+	const buttonRef = useRef<HTMLButtonElement | null>(null);
+	const pathname = usePathname();
+	const reduceMotion = useReducedMotion();
+	// The links are about to go, so focus goes back to the button.
+	const closeMenu = () => {
+		setOpen(false)
+		buttonRef.current?.focus()
+	}
 	return (
-		<motion.div 
-			layout
-			className="
-				absolute top-10 left-4 md:left-10 p-4
-				rounded-full  border-solid bg-neutral-800  overflow-hidden
-				flex flex-row items-center z-50 "
-			initial="close"
-			animate={open ? 'open' : 'close'}
-		>
+		<MotionConfig reducedMotion="user" transition={reduceMotion ? { duration: 0 } : undefined}>
+			<motion.div
+				layout
+				className="
+					absolute top-10 left-4 md:left-10 p-4
+					border-solid bg-neutral-800  overflow-hidden
+					flex flex-row items-start md:items-center z-50 "
+				style={{ borderRadius: 26 }}
+				initial="close"
+				animate={open ? 'open' : 'close'}
+				onKeyDown={(e) => {
+					if (e.key !== 'Escape' || !open) return
+					closeMenu()
+				}}
+				onBlur={(e) => {
+					// Tabbing out closes it, so it doesn't stay on top of the page.
+					if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+				}}
+			>
 
-			<button onClick={() => setOpen(o => !o)} className="group">
-				<motion.svg width="20" height="20" viewBox="0,0 40,40">
-					<motion.line
-						className="stroke-white stroke-[5px] group-hover:stroke-white/50 transition-all duration-300"
-						variants={{
-							open: {
-								x1: 4,
-								y1: 4,
-								x2: 36,
-								y2: 36,
-							},
-							close: {
-								x1: 0,
-								y1: 4,
-								x2: 40,
-								y2: 4,
-							},
-						}}
-					/>
-					<motion.line
-						className="stroke-white stroke-[5px] group-hover:stroke-white/50 transition-all duration-300"
-						variants={{
-							open: {
-								x1: 4,
-								y1: 36,
-								x2: 36,
-								y2: 4,
-							},
-							close: {
-								x1: 0,
-								y1: 36,
-								x2: 40,
-								y2: 36,
-							},
-						}}
-					/>
-					<motion.line
-						className="stroke-white stroke-[5px] group-hover:stroke-white/50 transition-all duration-300"
-						variants={{
-							open: {
-								x1: 20,
-								y1: 20,
-								x2: 20,
-								y2: 20,
-							},
-							close: {
-								x1: 0,
-								y1: 20,
-								x2: 40,
-								y2: 20,
-							},
-						}}
-					/>
-				</motion.svg>
-			</button>
+				<button
+					ref={buttonRef}
+					type="button"
+					aria-label="Menu"
+					aria-expanded={open}
+					onClick={() => setOpen(o => !o)}
+					className="group -m-4 rounded-full p-4 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-indigo-300"
+				>
+					<motion.svg width="20" height="20" viewBox="0,0 40,40">
+						<motion.line
+							className="stroke-white stroke-[5px] group-hover:stroke-white/50 transition-all duration-300"
+							variants={{
+								open: {
+									x1: 4,
+									y1: 4,
+									x2: 36,
+									y2: 36,
+								},
+								close: {
+									x1: 0,
+									y1: 4,
+									x2: 40,
+									y2: 4,
+								},
+							}}
+						/>
+						<motion.line
+							className="stroke-white stroke-[5px] group-hover:stroke-white/50 transition-all duration-300"
+							variants={{
+								open: {
+									x1: 4,
+									y1: 36,
+									x2: 36,
+									y2: 4,
+								},
+								close: {
+									x1: 0,
+									y1: 36,
+									x2: 40,
+									y2: 36,
+								},
+							}}
+						/>
+						<motion.line
+							className="stroke-white stroke-[5px] group-hover:stroke-white/50 transition-all duration-300"
+							variants={{
+								open: {
+									x1: 20,
+									y1: 20,
+									x2: 20,
+									y2: 20,
+								},
+								close: {
+									x1: 0,
+									y1: 20,
+									x2: 40,
+									y2: 20,
+								},
+							}}
+						/>
+					</motion.svg>
+				</button>
 
-			<AnimatePresence >
-				{open && (
-					<motion.div 
-						initial={{ width: 0}}
-						animate={{ width: 'auto'}}
-						exit={{ width: 0}}
-						className="flex gap-4 px-4 md:gap-8 md:px-8"
-					>
+				<AnimatePresence >
+					{open && (
 						<motion.div
-							className="text-nowrap"
-							initial={{ opacity: 0, x: -30, y: -5 }}
-							animate={{ opacity: 1, x: 0, y: 0 }}
-							exit={{ opacity: 0, x: 10, y: 5 }}
+							initial={{ width: 0}}
+							animate={{ width: 'auto'}}
+							exit={{ width: 0}}
+							className="flex flex-col gap-2 px-4 md:flex-row md:gap-8 md:px-8"
 						>
-							<Link href="/">
-								Home
-							</Link>
+							{LINKS.map(({ href, label }) => (
+								<motion.div
+									key={href}
+									className="text-nowrap"
+									initial={{ opacity: 0, x: -30, y: -5 }}
+									animate={{ opacity: 1, x: 0, y: 0 }}
+									exit={{ opacity: 0, x: 10, y: 5 }}
+								>
+									<Link
+										href={href}
+										aria-current={pathname === href ? "page" : undefined}
+										onClick={closeMenu}
+										className="block py-1 transition-colors hover:text-indigo-200 aria-[current=page]:text-indigo-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-300 rounded px-1 -mx-1 md:py-0"
+									>
+										{label}
+									</Link>
+								</motion.div>
+							))}
 						</motion.div>
-						<motion.div
-							className="text-nowrap"
-							initial={{ opacity: 0, x: -30, y: -5 }}
-							animate={{ opacity: 1, x: 0, y: 0 }}
-							exit={{ opacity: 0, x: 10, y: 5 }}
-						>
-							<Link href="/contact-me">
-								Contact Me
-							</Link>
-						</motion.div>
-						<motion.div
-							className="text-nowrap"
-							initial={{ opacity: 0, x: -30, y: -5 }}
-							animate={{ opacity: 1, x: 0, y: 0 }}
-							exit={{ opacity: 0, x: 10, y: 5 }}
-						>
-							<Link href="/blog">
-								Blog
-							</Link>
-						</motion.div>
-						<motion.div
-							className="text-nowrap"
-							initial={{ opacity: 0, x: -30, y: -5 }}
-							animate={{ opacity: 1, x: 0, y: 0 }}
-							exit={{ opacity: 0, x: 10, y: 5 }}
-						>
-							<Link href="/about">
-								About
-							</Link>
-						</motion.div>
-					</motion.div>
-				)}
-			</AnimatePresence>
-		</motion.div>
+					)}
+				</AnimatePresence>
+			</motion.div>
+		</MotionConfig>
 	)
 }
 

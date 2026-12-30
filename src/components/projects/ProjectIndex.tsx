@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import type { Project } from '@/types/project'
-import { ListedProject, PinnedPanel, projectId } from './ProjectPanel'
+import { ListedProject, PinnedPanel } from './ProjectPanel'
+import { projectId } from './projectId'
 import ShuttleThreads from './ShuttleThreads'
 import { BELOW_PX, canPin, CENTRE_FROM_PX, HEADING_PX, listPosition, MAX_ROW_PX, MIN_PAD_PX, jumpPlan, pageTarget, projectAt, projectToKeep, rem, STEP } from './pinning'
 import { useCrossfade } from './useCrossfade'
@@ -18,6 +19,17 @@ const READING_LINE = 0.2
 
 /** What to put back after the layout changes: the project, and the control that had focus. */
 type Kept = { project: number, place: boolean, focus: boolean, part: string | null, pinned: boolean, below: number | null }
+
+/**
+ * Makes the address name `project`, so that copying it links to what is on
+ * screen. Unless one was chosen, only an address that already names a project
+ * is changed. No history entry, no scroll. Next gets no state of ours to
+ * mistake for its own, or it would put the old address back later.
+ */
+function nameInAddress(project: Project, chosen = false) {
+	const hash = `#${projectId(project.name)}`
+	if (location.hash !== hash && (chosen || location.hash.startsWith('#project-'))) history.replaceState(null, '', hash)
+}
 
 const instant = (top: number) => window.scrollTo({ top, behavior: 'instant' })
 
@@ -101,11 +113,12 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 	const after = useRef<number | null>(null)
 	const rows = projects.length
 
-	const toggle = (name: string) => setOpened(was => {
+	const toggle = useCallback((name: string) => setOpened(was => {
 		const next = new Set(was)
 		if (!next.delete(name)) next.add(name)
 		return next
-	})
+	}), [])
+	const choose = useCallback((name: string, view: number) => setViews(was => ({ ...was, [name]: view })), [])
 
 	useEffect(() => {
 		// Which project the visitor is on, and which control has focus, read from the
@@ -146,6 +159,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 				el.querySelectorAll('article').forEach((article, i) => { if (article.getBoundingClientRect().top <= line) project = i })
 				project = Math.max(0, project)
 			}
+			if (project >= 0 && project !== reading.current) nameInAddress(projects[project])
 			reading.current = project
 			readingAt.current = panelOf(project)?.getBoundingClientRect().top ?? 0
 		}
@@ -200,7 +214,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			window.removeEventListener('resize', update)
 			window.removeEventListener('scroll', note)
 		}
-	}, [rows])
+	}, [rows, projects])
 
 	// After the layout has changed and before it is painted: scroll so the same project is in view.
 	useLayoutEffect(() => {
@@ -261,10 +275,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			showing.current = i
 			setActive(i)
 			if (held) rowOf(i)?.focus({ preventScroll: true })
-			// An address that names a project (after a row was clicked) follows the
-			// project on screen, so a copied link is right. No history entry, no scroll.
-			const address = rowOf(i)?.getAttribute('href')
-			if (address && location.hash.startsWith('#project-')) history.replaceState(history.state, '', address)
+			nameInAddress(projects[i])
 		}
 		const read = () => {
 			frame = 0
@@ -310,6 +321,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			showing.current = i
 			setActive(i)
 			if (held && wanted.current !== i) rowOf(i)?.focus({ preventScroll: true })
+			nameInAddress(projects[i])
 			cancelAnimationFrame(jumping.current)
 			const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 			const from = window.scrollY
@@ -376,7 +388,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			inside.current = false
 			goTo.current = () => {}
 		}
-	}, [pinned, rows])
+	}, [pinned, rows, projects])
 
 	// Once the project that had focus is showing again, give focus back to the same
 	// control, or to the project itself where the new layout has no such control.
@@ -415,8 +427,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 		// Ctrl-click and the like ask the browser for a new tab or window: let it.
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
 		e.preventDefault()
-		// So the address can be copied as a link to this project. Nothing scrolls for it.
-		history.replaceState(history.state, '', `#${projectId(projects[i].name)}`)
+		nameInAddress(projects[i], true)
 		// A click with no pointer behind it came from the keyboard or assistive technology.
 		const keyed = e.detail === 0
 		if (keyed && i !== active) wanted.current = i
@@ -426,15 +437,22 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 		if (keyed && i === active) panelOf(i)?.focus({ preventScroll: true })
 	}
 
-	const gutter = "px-8 md:px-20 2xl:px-[150px]"
+	const gutter = "px-(--gutter)"
 
 	if (!pinned) {
 		return (
 			<div ref={root} className={`${gutter} py-16 md:py-24`}>
 				{heading}
+				<nav aria-label="Projects" className="mt-6">
+					<ul className="flex flex-wrap gap-x-5 text-stone-300">
+						{projects.map(p => (
+							<li key={p.name}><a href={`#${projectId(p.name)}`} className="block rounded-sm py-2.5 underline decoration-stone-600 underline-offset-4 hover:text-white">{p.name}</a></li>
+						))}
+					</ul>
+				</nav>
 				<div className="mt-6 divide-y divide-stone-800 border-b border-stone-800">
 					{projects.map((p, i) => (
-						<ListedProject key={p.name} project={p} index={i} open={opened.has(p.name)} onToggle={() => toggle(p.name)} view={views[p.name] ?? 0} onView={view => setViews(was => ({ ...was, [p.name]: view }))} />
+						<ListedProject key={p.name} project={p} index={i} open={opened.has(p.name)} onToggle={() => toggle(p.name)} view={views[p.name] ?? 0} onView={view => choose(p.name, view)} />
 					))}
 				</div>
 			</div>
@@ -453,7 +471,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 
 	return (
 		<div ref={root}>
-		<div ref={track} className="relative" style={{ height: `calc(100svh + ${(rows - 1) * STEP * 100}svh)` }}>
+		<div ref={track} data-pinned className="relative" style={{ height: `calc(100svh + ${(rows - 1) * STEP * 100}svh)` }}>
 			{/* Every panel sits in the same place, so a link to a project cannot point at its
 			    panel. Each project's id is on a marker at the scroll offset where it shows. */}
 			{projects.map((p, i) => (
@@ -481,9 +499,9 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 										href={`#${projectId(p.name)}`}
 										onClick={e => jump(e, i)}
 										aria-current={i === active ? 'true' : undefined}
-										className="group block h-[var(--row)] rounded-sm pl-[calc(clamp(1.75rem,3vw,2.75rem)+1rem)] pt-2 text-stone-400 transition-colors duration-200 hover:text-white focus-visible:outline-2 focus-visible:outline-indigo-300 aria-[current]:text-white motion-reduce:transition-none"
+										className="group block h-[var(--row)] rounded-sm pl-[calc(clamp(1.75rem,3vw,2.75rem)+1rem)] pt-2 text-stone-400 transition-colors duration-200 hover:text-stone-200 focus-visible:outline-offset-0 aria-[current]:text-white motion-reduce:transition-none"
 									>
-										<span className="block truncate text-[length:var(--name)] font-medium leading-[1.2] tracking-[-0.04em]">{p.name}</span>
+										<span className="block whitespace-nowrap text-[length:var(--name)] font-medium leading-[1.2] tracking-[-0.04em]">{p.name}</span>
 										{/* Always in the row, so showing it moves nothing; it only fades. */}
 										<span aria-hidden={i !== active} className="mt-1 block truncate text-sm text-indigo-200 opacity-0 transition-opacity duration-200 group-aria-[current]:opacity-100 motion-reduce:transition-none">{p.caption}</span>
 									</a>
@@ -492,7 +510,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 						</ol>
 					</nav>
 
-					<Panels box={panels} projects={projects} active={active} opened={opened} toggle={toggle} views={views} setView={(name, view) => setViews(was => ({ ...was, [name]: view }))} />
+					<Panels box={panels} projects={projects} active={active} opened={opened} toggle={toggle} views={views} setView={choose} />
 				</div>
 			</div>
 		</div>
@@ -513,7 +531,7 @@ function Panels({ box, projects, active, opened, toggle, views, setView }: {
 	views: Readonly<Record<string, number>>
 	setView: (name: string, view: number) => void
 }) {
-	// Posters are all asked for as soon as the layout is pinned. If one is still on
+	// Posters are all asked for together, when the section comes near. If one is still on
 	// its way, the project before it stays up for a moment instead of an empty box.
 	useCrossfade(box, active, FADE, 700)
 	return (
@@ -528,7 +546,7 @@ function Panels({ box, projects, active, opened, toggle, views, setView }: {
 					inert={i !== active}
 					className="col-start-1 row-start-1 bg-stone-950 focus-visible:outline-1 focus-visible:outline-offset-8 focus-visible:outline-indigo-300/70"
 				>
-					<PinnedPanel project={p} current={i === active} open={opened.has(p.name)} onToggle={() => toggle(p.name)} view={views[p.name] ?? 0} onView={view => setView(p.name, view)} />
+					<PinnedPanel project={p} current={i === active} open={opened.has(p.name)} onToggle={toggle} view={views[p.name] ?? 0} onView={setView} />
 				</article>
 			))}
 		</div>

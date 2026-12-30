@@ -1,5 +1,7 @@
+import type { StaticImageData } from 'next/image'
+
 export type ProjectImage = {
-	src: string,
+	src: StaticImageData,
 	alt: string,
 }
 
@@ -15,10 +17,14 @@ export type Project = {
 
 	description: string,
 	poster: ProjectImage,
+	/** The same poster redrawn at 5:4 with fewer, larger screens, for windows under 768px. */
+	phonePoster: ProjectImage,
 	gallery?: (ProjectImage & { label: string })[],
 	stack: string[],
 
 	link?: string,
+	/** Shown where the link would be, to say why there isn't one. Only where it's known. */
+	linkNote?: string,
 }
 
 export type OtherWork = {

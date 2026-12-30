@@ -39,7 +39,7 @@ export function Project(props: { project: Project }) {
 			<div className="w-full md:w-[600px] aspect-video px-8 py-4">
 				{/*mounted && <GlassPhotoScene imageUrl={project.thumbnail}/>*/}
 				<div className="relative h-full w-full overflow-hidden [&>img]:rounded-lg">
-					<Image src={project.thumbnail} alt={project.name}  fill
+					<Image src={project.poster.src} alt={project.poster.alt} fill className="object-cover"
 					sizes="(max-width: 768px) 400px, (max-width: 1200px) 600px, 800px"/>
 				</div>
 			</div>

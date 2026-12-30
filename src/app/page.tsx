@@ -5,71 +5,9 @@ import { Project } from "@/components/Project";
 import HeroCopy from "@/components/HeroCopy";
 import Services from "@/components/Services";
 import HeroLoom from "@/components/string-art/HeroLoom";
-import type { Project as ProjectType } from '@/types/project'
+import { PROJECTS } from '@/lib/projects'
 
 const TECH_FOOTER = ["React", "Vue", "Django", "FastAPI", "Go", "Python", "Docker", "Kubernetes"]
-
-const PROJECTS: ProjectType[] = [
-	{
-		thumbnail: '/projects/1.png',
-		name: 'Logo Diffusion',
-		description: 'Generating Logos via Custom AI models. With nearly 1M users and 25k generations per week, \nthe project is optimized and constantly monitored to ensure a seamless user experience. ',
-		stack: [
-			'React', 'FastAPI', 'MongoDB', 'HeadlessUI', 'TailwindCSS',
-			'Kubernetes', 'Docker', 'CI/CD',
-			'Celery', 'Stripe', 'AI Agents', 'Stable Diffusion', 
-			'Grafana', 'Prometheus', 'ELK', 'Elasticsearch',
-		],
-		link: 'https://logodiffusion.com',
-	},
-	{
-		thumbnail: '/projects/3.png',
-		name: 'Online Clinic',
-		description: `This goal of this application is to provide online access to doctors specially during the Covid-19 pandemic. The website provided a way for patients to request a visit from different doctors\n
-			and contact them using the in app chat. It also provided a way to request their prescriptions online and have someone sent to their home to take their tests.`,
-		stack: [
-			'React', 'Django',
-			'Docker', 'Postgres', 'MaterialUI', 'Live Chat',
-			'WebRTC', 'RocketChat',
-			'Celery', 'Grafana', 'Prometheus',
-		],
-	},
-	{
-		thumbnail: '/projects/4.png',
-		name: 'Du Protect Solutions',
-		description: `After the BLM protests, there was a lot of discussion about how we should attempt to reduce police brutality. \nThe main goal of this application was to reduce the need for physical contact during pullovers, so that the police can call the driver on their phone with their number plate and the driver can provide their identification data during an online video chat.`,
-		stack: [
-			'React Native', 'Objective C', 'Java', 'Django',
-			'Native Call Integration',
-			'Jitsi', 'WebRTC', 'Celery', 'Video Processing',
-			'Live Video Chat', 'Location Sharing', 'Docker', 'Postgres', 
-			'Grafana', 'Prometheus', 'ELK'
-		],
-	},
-	{
-		thumbnail: '/projects/6.png',
-		name: 'Bakery',
-		description: ` This project was a portfolio for a bakery where you could order cakes and cookies online. The site had a lot of details and animations to grab the customers attention and increase users' engagement rate.\n I used a lot of different solutions to incorporate animations to the website.\n\n Some of the animations where done using Tailwind and pure CSS, while others used ReactJS to handle timing and styling.\n For more complex animations I used Framer Motion which provided a lot of tools for creating custom and exciting animations. I also used SSG and NextJS to SEO optimize the website.
-			`,
-		stack: [
-			'React', 'Django', 'Framer Motion', 'TailwindCSS',
-			'Dynamic Home Page', 'SSR', 'NextJS SEO',
-			'Custom Component Library', 
-		],
-	},
-	{
-		thumbnail: '/projects/5.png',
-		name: 'Online Wood Shop',
-		description: `This website aimed to provide a variety of online wood products to customers with different needs. It is a online marketplace\n
-			where different providers can sell their products with various payment methods. This application had a large number of different customer section, each needing a different way of payment, most of which was rarely used in online marketplaces(Payment using cheques in various times). 
-			So we needed to implement a system that is intuitive for the user and can handle payment safety all payment types. The site also needed to be SEO optimized and most pages had SSR/SSG to ensure that web crawlers can easily index the website.`,
-		stack: [
-			'React', 'MaterialUI', 
-			'Dynamic Home Page', 'SSR', 'NextJS SEO',
-			'Custom Component Library', 
-		],
-	},
-]
 
 export default function Home() {
   return (

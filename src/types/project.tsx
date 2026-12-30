@@ -1,9 +1,28 @@
+export type ProjectImage = {
+	src: string,
+	alt: string,
+}
+
 export type Project = {
 	name: string,
-	thumbnail: string,
+	/** Two to four words for the index row. */
+	caption: string,
+	/** One line. */
+	summary: string,
+	/** One fact worth pulling out, such as a user count. */
+	highlight?: string,
+	role?: string,
 
 	description: string,
+	poster: ProjectImage,
+	gallery?: (ProjectImage & { label: string })[],
 	stack: string[],
 
 	link?: string,
+}
+
+export type OtherWork = {
+	name: string,
+	description: string,
+	link: string,
 }

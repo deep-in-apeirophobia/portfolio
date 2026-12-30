@@ -1,7 +1,7 @@
 "use client"
 
 import { frame } from 'motion'
-import { useMotionValue, useMotionValueEvent, useSpring, type MotionValue } from 'motion/react'
+import { useMotionValue, useSpring } from 'motion/react'
 import { useEffect, type RefObject } from 'react'
 
 const spring = { damping: 30, stiffness: 90, restDelta: 0.001 }
@@ -31,7 +31,11 @@ export function usePointerLight(ref: RefObject<Element | null>, idle: [number, n
 		xPoint.set(start.x); yPoint.set(start.y)
 		x.jump(start.x); y.jump(start.y)
 
-		const onResize = () => { const p = rest(); xPoint.set(p.x); yPoint.set(p.y) }
+		const onResize = () => {
+			const p = rest()
+			xPoint.set(p.x); yPoint.set(p.y)
+			if (!enabled) { x.jump(p.x); y.jump(p.y) }
+		}
 		window.addEventListener('resize', onResize)
 		if (!enabled) return () => window.removeEventListener('resize', onResize)
 
@@ -52,9 +56,4 @@ export function usePointerLight(ref: RefObject<Element | null>, idle: [number, n
 	}, [ref, enabled])
 
 	return { x, y, radius }
-}
-
-/** Pipe a motion value straight into an SVG attribute, bypassing React renders */
-export function useAttribute(ref: RefObject<SVGElement | null>, name: string, value: MotionValue<number>) {
-	useMotionValueEvent(value, 'change', v => ref.current?.setAttribute(name, String(v)))
 }

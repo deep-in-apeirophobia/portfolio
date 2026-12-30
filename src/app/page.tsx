@@ -5,8 +5,13 @@ import Projects from "@/components/projects/Projects";
 import HeroCopy from "@/components/HeroCopy";
 import Services from "@/components/Services";
 import HeroLoom from "@/components/string-art/HeroLoom";
+import LatestPosts from "@/components/blog/LatestPosts";
 
 const TECH_FOOTER = ["React", "Vue", "Django", "FastAPI", "Go", "Python", "Docker", "Kubernetes"]
+
+// The latest posts are the only thing here that changes. Said outright because a failed
+// blog read can leave the page with no refresh time, or an hour-long one.
+export const revalidate = 60
 
 export default function Home() {
   return (
@@ -20,6 +25,8 @@ export default function Home() {
 			<Services />
 
 			<Projects />
+
+			<LatestPosts />
 
 			<footer className="bg-black px-12 md:px-20 py-6 w-full flex flex-col md:grid md:grid-cols-3">
 				<div className="w-[200px] h-[200px] self-center md:w-[300px] md:h-[300px]">

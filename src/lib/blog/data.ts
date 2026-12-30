@@ -40,9 +40,10 @@ export async function getPublication(): Promise<Publication> {
 }
 
 /** Published documents in this publication, newest first. */
-export async function listPosts(): Promise<Post[]> {
+export async function listPosts({ signal }: { signal?: AbortSignal } = {}): Promise<Post[]> {
 	const records = await listRecords<StandardDocument>(BLOG_DID, "site.standard.document", {
 		revalidate: REVALIDATE_SECONDS,
+		signal,
 	});
 	return records
 		.filter((r) => isPublished(r.value))

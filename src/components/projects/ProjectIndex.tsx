@@ -95,6 +95,8 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 	const keep = useRef<Kept | null>(null)
 	/** In the plain list: the project at the reading line when the page last scrolled, or -1 if the list was not there. */
 	const reading = useRef(-1)
+	/** How far down the window that project's top was at the last scroll. */
+	const readingAt = useRef(0)
 	/** Once the end of the section is in or above the window: how far down the window it was at the last scroll. Otherwise null. */
 	const after = useRef<number | null>(null)
 	const rows = projects.length
@@ -145,6 +147,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 				project = Math.max(0, project)
 			}
 			reading.current = project
+			readingAt.current = panelOf(project)?.getBoundingClientRect().top ?? 0
 		}
 		// Whether every panel ends inside the pinned frame. The sizes that decide
 		// pinning allow for the text there is now; this catches what they cannot
@@ -167,6 +170,12 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			}
 			const place = first && next ? placeToRestore() : null
 			first = false
+			// Still the plain list, at a new width: everything above has reflowed. Put
+			// the project being read back where it was in the window.
+			if (!next && !isPinned.current && reading.current >= 0) {
+				const article = panelOf(reading.current)
+				if (article) instant(window.scrollY + article.getBoundingClientRect().top - readingAt.current)
+			}
 			if (next === isPinned.current) return
 			if (place) {
 				keep.current = null
@@ -243,6 +252,8 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 		// browser it can differ from the window's while the toolbar is showing.
 		const tall = () => sticky.current?.clientHeight || window.innerHeight
 
+		// Where the page was at the last scroll that was looked at.
+		let restedAt = window.scrollY
 		const show = (i: number) => {
 			// The outgoing panel turns inert, which would drop keyboard focus to the top of
 			// the page. If focus was inside it, hand it to the row of the project now showing.
@@ -250,20 +261,39 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			showing.current = i
 			setActive(i)
 			if (held) rowOf(i)?.focus({ preventScroll: true })
+			// An address that names a project (after a row was clicked) follows the
+			// project on screen, so a copied link is right. No history entry, no scroll.
+			const address = rowOf(i)?.getAttribute('href')
+			if (address && location.hash.startsWith('#project-')) history.replaceState(history.state, '', address)
 		}
 		const read = () => {
 			frame = 0
 			const el = track.current
-			// During a jump the clicked project is already showing; the rows passed on the way are skipped.
 			if (!el) return
+			restedAt = window.scrollY
 			const box = el.getBoundingClientRect()
 			inside.current = box.top <= 1 && box.bottom >= tall() - 1
 			if (!noting) noting = window.setTimeout(() => { noting = 0; notePlace(showing.current) }, 200)
+			// During a jump the clicked project is already showing; the rows passed on the way are skipped.
 			if (jumping.current) return
 			const next = projectAt(listPosition(-box.top, tall(), rows), showing.current)
 			if (next !== showing.current) show(next)
 		}
 		const onScroll = () => { if (!frame) frame = requestAnimationFrame(read) }
+		// A browser scrolls the page to bring a newly focused control nearer the middle
+		// of the window, and here that scroll would change the project under the
+		// visitor's hands. Everything in the frame is on screen once it fills the
+		// window, so that is all the scroll needs to achieve: keep the project that
+		// was showing, and if the frame was already in place, do not move at all.
+		const onFocus = () => {
+			const el = track.current
+			if (!el || jumping.current || Math.abs(window.scrollY - restedAt) <= 1) return
+			if (inside.current) return instant(restedAt)
+			const box = el.getBoundingClientRect()
+			if (box.top <= 1 && box.bottom >= tall() - 1 && showing.current >= 0) {
+				instant(window.scrollY + box.top + showing.current * tall() * STEP)
+			}
+		}
 		// The visitor took over mid-jump: stop where we are and follow the scrollbar again.
 		const release = () => {
 			if (!jumping.current) return
@@ -326,12 +356,15 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 		}
 		read()
 		window.addEventListener('scroll', onScroll, { passive: true })
+		const framed = sticky.current
+		framed?.addEventListener('focusin', onFocus)
 		window.addEventListener('resize', onResize)
 		window.addEventListener('wheel', release, { passive: true })
 		window.addEventListener('touchstart', release, { passive: true })
 		window.addEventListener('keydown', onKey)
 		return () => {
 			window.removeEventListener('scroll', onScroll)
+			framed?.removeEventListener('focusin', onFocus)
 			window.removeEventListener('resize', onResize)
 			window.removeEventListener('wheel', release)
 			window.removeEventListener('touchstart', release)

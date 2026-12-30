@@ -25,7 +25,7 @@ const focus = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4
 
 export const projectId = (name: string) => `project-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
-export function linkLabel(link: string) {
+function linkLabel(link: string) {
 	try {
 		const url = new URL(link)
 		return url.hostname === 'github.com' ? 'Source on GitHub' : url.hostname
@@ -90,7 +90,8 @@ function Visit({ project: p }: { project: Project }) {
  * - A project with a gallery gets a row of view buttons. The pictures are
  *   stacked in the same box and cross-fade.
  * - "Details & stack" fades the write-up in over the lower part of the
- *   poster, on a dark panel, and fades it out again. The poster stays where
+ *   poster, on a solid panel (some pictures have text of their own, which
+ *   must not read through it), and fades it out again. The poster stays where
  *   it is underneath.
  *
  * Whether the write-up is open and which picture is chosen are kept by the
@@ -173,7 +174,7 @@ export function PinnedPanel({ project: p, current, open, onToggle, view, onView 
 				inert={!open}
 				className={`absolute left-0 top-0 z-20 flex items-end overflow-hidden transition-[opacity,visibility] duration-200 ease-out motion-reduce:transition-none ${POSTER_BOX} ${open ? 'visible opacity-100' : 'invisible opacity-0'}`}
 			>
-				<div style={{ width: `${covered * 100}%` }} className={`max-h-full overflow-auto bg-stone-950/95 p-4 transition-transform duration-200 ease-out motion-reduce:transition-none xl:p-5 ${open ? '' : 'translate-y-3'}`}>
+				<div style={{ width: `${covered * 100}%` }} className={`max-h-full overflow-auto bg-stone-950 p-4 transition-transform duration-200 ease-out motion-reduce:transition-none xl:p-5 ${open ? '' : 'translate-y-3'}`}>
 					<Body project={p} />
 				</div>
 			</div>
@@ -269,6 +270,19 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 		el.scrollLeft = chosen.offsetLeft - el.offsetLeft - (el.clientWidth - chosen.offsetWidth) / 2
 	}, [view])
 	useLayoutEffect(() => () => clearTimeout(settle.current), [])
+	// A new window size reflows the strip and it snaps somewhere else. That is not
+	// the visitor choosing a picture: put the chosen one back and ignore the scrolling.
+	useLayoutEffect(() => {
+		const again = () => {
+			const el = strip.current
+			moved.current = performance.now()
+			clearTimeout(settle.current)
+			const chosen = el?.children[Math.max(0, view - 1)] as HTMLElement | undefined
+			if (el && chosen && view > 0) el.scrollLeft = chosen.offsetLeft - el.offsetLeft - (el.clientWidth - chosen.offsetWidth) / 2
+		}
+		window.addEventListener('resize', again)
+		return () => window.removeEventListener('resize', again)
+	}, [view])
 
 	// When the visitor scrolls the strip, the picture nearest its middle becomes
 	// the chosen one, so the pinned layout opens on it too.

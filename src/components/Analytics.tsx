@@ -40,7 +40,7 @@ function PageView({ apiKey }: { apiKey: string }) {
     const url = window.origin + pathname + (search ? "?" + search : "")
     const timestamp = new Date()
     // Never reject into the page: a blocked or failed download only means no analytics.
-    posthog(apiKey).then((ready) => ready.capture("$pageview", { "$current_url": url }, { timestamp })).catch(() => {})
+    posthog(apiKey).then((ready) => ready.capture("$pageview", { "$current_url": url, "$pathname": pathname }, { timestamp })).catch(() => {})
   }, [apiKey, pathname, searchParams])
 
   return null

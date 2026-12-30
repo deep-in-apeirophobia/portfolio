@@ -90,9 +90,16 @@ export default function HeroLoom({ quiet = false }: { quiet?: boolean }) {
 	}, !reduceMotion)
 	const [lit, setLit] = useState(false)
 	useEffect(() => {
-		const stringing = boardRef.current?.getAnimations({ subtree: true }) ?? []
 		let gone = false
-		void Promise.allSettled(stringing.map(thread => thread.finished)).then(() => { if (!gone) setLit(true) })
+		const light = async () => {
+			// Looked at again afterwards: a turned phone or resized window starts stringing the other board.
+			for (let stringing; (stringing = boardRef.current?.getAnimations({ subtree: true }) ?? []).length;) {
+				await Promise.allSettled(stringing.map(thread => thread.finished))
+				if (gone) return
+			}
+			setLit(true)
+		}
+		void light()
 		return () => { gone = true }
 	}, [])
 

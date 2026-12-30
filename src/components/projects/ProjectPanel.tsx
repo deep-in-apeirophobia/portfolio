@@ -328,10 +328,10 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 			{p.gallery && (
 				<ul ref={strip} onScroll={onStrip} aria-label={`${p.name} pictures`} className="-mx-(--gutter) mt-5 flex snap-x snap-mandatory scroll-px-(--gutter) gap-4 overflow-x-auto px-(--gutter) pb-2 md:col-span-2 md:mx-0 md:px-0">
 					{p.gallery.map((image, i) => (
-						<li key={image.src.src} data-part={`view-${i + 1}`} tabIndex={-1} className="w-[82%] shrink-0 snap-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300 sm:w-[44%] md:w-[40%] lg:w-[28%]">
+						<li key={image.src.src} className="w-[82%] shrink-0 snap-center sm:w-[44%] md:w-[40%] lg:w-[28%]">
 							<figure>
 								{/* The screens are small here, so the picture opens at its full size, to zoom into. */}
-								<a href={image.src.src} target="_blank" className={`relative block aspect-video w-full ${focus}`}>
+								<a data-part={`view-${i + 1}`} href={image.src.src} target="_blank" className={`relative block aspect-video w-full ${focus}`}>
 									<Poster image={image} sizes={SIZES} />
 									<span className="sr-only"> (opens the full picture in a new tab)</span>
 								</a>

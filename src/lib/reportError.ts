@@ -3,10 +3,13 @@ import { whenIdle } from "./whenIdle";
 // Set for the production image only (next.config.ts), so other builds report nothing.
 const environment = process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT;
 
+let ready: typeof import("./sentryClient") | undefined;
+
 /** Sentry is a large script, so it is downloaded once the page has loaded and settled. */
 const sentry = environment && typeof window !== "undefined"
 	? whenIdle().then(() => import("./sentryClient")).then((client) => {
 			client.start(environment);
+			ready = client;
 			return client;
 		})
 	: undefined;
@@ -21,7 +24,7 @@ export function reportError(error: unknown) {
 /** Catches what goes wrong before Sentry is there to do it itself. */
 export function watchForEarlyErrors() {
 	if (!sentry) return;
-	const onError = (e: ErrorEvent) => { if (e.error) reportError(e.error); };
+	const onError = (e: ErrorEvent) => reportError(e.error || e.message);
 	const onRejection = (e: PromiseRejectionEvent) => reportError(e.reason);
 	const stop = () => {
 		window.removeEventListener("error", onError);
@@ -32,7 +35,7 @@ export function watchForEarlyErrors() {
 	sentry.then(stop, stop);
 }
 
-/** Lets Sentry time navigations within the site. */
+/** Lets Sentry time navigations within the site. One that starts before Sentry is there can't be timed any more. */
 export function reportNavigation(href: string, type: "push" | "replace" | "traverse") {
-	sentry?.then(({ captureRouterTransitionStart }) => captureRouterTransitionStart(href, type)).catch(() => {});
+	ready?.captureRouterTransitionStart(href, type);
 }

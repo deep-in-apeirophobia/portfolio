@@ -89,7 +89,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 	/** Once the end of the section is in or above the window: how far down the window it was at the last scroll. Otherwise null. */
 	const after = useRef<number | null>(null)
 	const rows = projects.length
-	/** Set while the window is changing size. */
+	/** Set while the layout is changing: at the start, and when the window changes size. */
 	const settling = useRef(0)
 	/** The address follows the project on screen, but not the ones that go by while the layout is changing. */
 	const follow = useCallback((i: number) => { if (!settling.current && projects[i]) nameInAddress(projects[i]) }, [projects])
@@ -187,14 +187,19 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			// The pinned layout's first paint is already on the project being kept.
 			if (next && kept && kept.project >= 0) setActive(kept.project)
 		}
-		const onResize = () => {
+		const settle = () => {
 			clearTimeout(settling.current)
 			settling.current = window.setTimeout(() => {
 				settling.current = 0
 				follow(isPinned.current ? showing.current : reading.current)
 			}, SETTLE)
+		}
+		const onResize = () => {
+			settle()
 			update()
 		}
+		// The first look counts as a change too: the list the server sent may be about to become pinned.
+		settle()
 		note()
 		update()
 		window.addEventListener('resize', onResize)

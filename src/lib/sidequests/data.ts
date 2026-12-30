@@ -99,15 +99,15 @@ async function check(candidate: Candidate, deadline: AbortSignal): Promise<Check
 	}
 	const item = toSidequest(candidate, readPageMeta(await readHead(res)), canFrame(res.headers, SITE_URL));
 	if (!item) return null;
-	const picture = item.image && (await smallPicture(item.image));
+	const picture = item.image && (await smallPicture(item.image, deadline));
 	return picture
 		? { item: { ...item, image: `/sidequests/picture/${picture.name}` }, pictures: picture.files }
 		: { item: { ...item, image: undefined }, pictures: [] };
 }
 
-async function smallPicture(url: string) {
+async function smallPicture(url: string, deadline: AbortSignal) {
 	try {
-		const image = await readImage(await anonymousGet(url, "image/*", AbortSignal.timeout(PICTURE_TIMEOUT_MS)));
+		const image = await readImage(await anonymousGet(url, "image/*", AbortSignal.any([AbortSignal.timeout(PICTURE_TIMEOUT_MS), deadline])));
 		return image && (await shrink(image));
 	} catch {
 		return null;
@@ -147,7 +147,12 @@ async function load(): Promise<Loaded> {
  * picture route apart, and each bundle has its own copy of the module.
  */
 const kept = globalThis as typeof globalThis & {
-	sidequests?: { latest?: { loadedAt: number; list: Loaded }; loading?: Promise<Loaded> };
+	sidequests?: {
+		latest?: { loadedAt: number; list: Loaded };
+		/** The pictures of the list before, which a page that is still open may yet ask for. */
+		before?: Map<string, Buffer>;
+		loading?: Promise<Loaded>;
+	};
 };
 const memory = (kept.sidequests ??= {});
 
@@ -155,6 +160,7 @@ const memory = (kept.sidequests ??= {});
 export function listSidequests(): Promise<Sidequests> {
 	return (memory.loading ??= load()
 		.then((list) => {
+			memory.before = memory.latest?.list.pictures;
 			memory.latest = { loadedAt: Date.now(), list };
 			return list;
 		})
@@ -177,6 +183,8 @@ export function knownSidequests(): Sidequests | undefined {
 }
 
 /** A small copy of a listed project's own preview picture, by file name. */
-export function sidequestPicture(file: string): Buffer | undefined {
-	return memory.latest?.list.pictures.get(file);
+export async function sidequestPicture(file: string): Promise<Buffer | undefined> {
+	// A page can outlive the server that made it, and ask a new one that hasn't looked yet.
+	if (!memory.latest) await listSidequests();
+	return memory.latest?.list.pictures.get(file) ?? memory.before?.get(file);
 }

@@ -21,6 +21,7 @@ export default function KeepPlace() {
 		let piece: Element | null = null
 		let width = window.innerWidth
 		let timer = 0
+		let frame = 0
 
 		const note = () => {
 			const middle = window.innerHeight / 2
@@ -44,7 +45,8 @@ export default function KeepPlace() {
 			width = window.innerWidth
 			clearTimeout(timer)
 			// After the project index has had its say, and after the new layout.
-			requestAnimationFrame(() => {
+			cancelAnimationFrame(frame)
+			frame = requestAnimationFrame(() => {
 				if (piece?.isConnected && !piece.closest("[data-pinned]")) {
 					const { top, bottom } = piece.getBoundingClientRect()
 					window.scrollBy({ top: (top + bottom) / 2 - window.innerHeight / 2, behavior: "instant" })
@@ -56,6 +58,7 @@ export default function KeepPlace() {
 		window.addEventListener("resize", onResize)
 		return () => {
 			clearTimeout(timer)
+			cancelAnimationFrame(frame)
 			window.removeEventListener("scroll", later)
 			window.removeEventListener("resize", onResize)
 		}

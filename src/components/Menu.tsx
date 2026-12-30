@@ -107,7 +107,7 @@ const Menu = ({ pathname }: { pathname: string }) => {
 							exit={{ width: 0, height: 0 }}
 							className="shrink-0"
 						>
-							<ul className="flex w-max max-w-[60vw] flex-col pl-3 pr-8">
+							<ul className="flex max-h-[calc(100svh-4rem)] w-max max-w-[60vw] flex-col overflow-y-auto overscroll-contain pl-3 pr-8">
 								{PAGES.map(({ href, label }) => (
 									<motion.li
 										key={href}

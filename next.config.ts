@@ -1,13 +1,14 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { SENTRY_POLICY_REPORTS } from "./src/lib/sentryOptions";
 
 // Set for the production image only (Dockerfile). Everything that reports to Sentry is off without it.
 const sentryEnvironment = process.env.SENTRY_ENVIRONMENT || "";
 
 /**
  * Scripts, styles and connections the pages are meant to use. Report-only for
- * now: the browser says what it would have blocked and blocks nothing, so a
- * mistake here can't break the site. Next's inline scripts need 'unsafe-inline'.
+ * now: production reports to Sentry what would have been blocked, and nothing
+ * is, so a mistake here can't break the site. Next's inline scripts need 'unsafe-inline'.
  */
 const TRIAL_POLICY = [
 	"default-src 'self'",
@@ -19,6 +20,7 @@ const TRIAL_POLICY = [
 	"connect-src 'self' https: wss:",
 	"worker-src 'self' blob:",
 	"frame-src 'self' https:",
+	...(sentryEnvironment ? [`report-uri ${SENTRY_POLICY_REPORTS}`] : []),
 ].join("; ");
 
 const SECURITY_HEADERS = [
@@ -65,6 +67,12 @@ const nextConfig: NextConfig = {
 		return [
 			// The blog's media route sets its own, stricter policy.
 			{ source: "/((?!blog/media/|ingest/|monitoring).*)", headers: SECURITY_HEADERS },
+			// Made for each request, but the same for everyone. Next would say no-store, and then
+			// the browser can't bring the page back at once when the visitor goes back to it.
+			...["/blog", "/blog/:post([^.]+)", "/sidequests"].map((source) => ({
+				source,
+				headers: [{ key: "Cache-Control", value: "private, no-cache" }],
+			})),
 		];
 	},
 	async redirects() {

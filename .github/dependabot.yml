@@ -1,4 +1,4 @@
-# One pull request a month for the packages and one for the actions, instead of one for each update.
+# Monthly, with the packages and the actions each in one pull request instead of one for each update.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -9,6 +9,10 @@ updates:
       packages:
         patterns: ["*"]
         update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
   - package-ecosystem: github-actions
     directory: /
     schedule:

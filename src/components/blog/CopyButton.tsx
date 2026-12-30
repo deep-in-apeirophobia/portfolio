@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { twMerge } from "tailwind-merge";
 
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, label = "Copy", className }: { text: string; label?: string; className?: string }) {
 	const [copied, setCopied] = useState(false);
 
 	return (
@@ -17,9 +18,10 @@ export function CopyButton({ text }: { text: string }) {
 					// Clipboard access can be denied (insecure context, permissions); nothing useful to show.
 				}
 			}}
-			className="rounded-sm px-2 py-0.5 text-stone-400 transition-colors hover:bg-stone-800 hover:text-stone-100 focus-visible:bg-stone-800 focus-visible:text-stone-100 focus-visible:outline-hidden"
+			className={twMerge("rounded-sm px-2 py-0.5 text-stone-400 transition-colors hover:bg-stone-800 hover:text-stone-100", className)}
 		>
-			{copied ? "Copied" : "Copy"}
+			{/* The button changes its own words, so a screen reader is told when it has worked. */}
+			<span aria-live="polite">{copied ? "Copied" : label}</span>
 		</button>
 	);
 }

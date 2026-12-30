@@ -1,57 +1,44 @@
-import Chip from "@/components/chip";
-import HeaderBG from "@/components/HeaderBg";
-import ProfileBadgeAbout from "@/components/ProfileBadgeAbout";
+import type { Metadata } from "next";
+import EmailButton from "@/components/EmailButton";
+import PageMain from "@/components/PageMain";
+import { CopyButton } from "@/components/blog/CopyButton";
+import { AVAILABILITY, GITHUB_URL, LINKEDIN_URL, PRIMARY_EMAIL, SECONDARY_EMAIL } from "@/lib/contact";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({
+	title: "Contact · Atrin Hojjat",
+	description: `Write to Atrin Hojjat at ${PRIMARY_EMAIL}. ${AVAILABILITY}`,
+	path: "/contact-me",
+});
+
+const ELSEWHERE = [
+	{ label: "LinkedIn", href: LINKEDIN_URL, text: "atrin-h" },
+	{ label: "GitHub", href: GITHUB_URL, text: "deep-in-apeirophobia" },
+	{ label: "Second email", href: `mailto:${SECONDARY_EMAIL}`, text: SECONDARY_EMAIL },
+];
 
 export default function Contact() {
-  return (
-    <div className="w-full bg-stone-950">
-      <main className="relative min-h-screen w-full">
-        <HeaderBG />
-
-        <div className="z-20 flex min-h-screen w-full flex-col items-center gap-12 px-4 py-36 md:justify-center md:gap-20 md:py-12">
-          <ProfileBadgeAbout />
-
-          <div className="max-w-[90%] space-y-8 rounded-lg bg-neutral-700/30 bg-clip-padding p-8 text-lg backdrop-blur-lg backdrop-filter md:w-[600px] md:text-4xl">
-            <div className="flex gap-2">
-              <span>Email:</span>
-              <div className="flex flex-row flex-wrap items-center gap-2">
-                <Chip
-                  as="a"
-                  className="bg-indigo-600 text-sm md:text-lg"
-                  href="mailto:hi@atrin.dev"
-                >
-                  hi@atrin.dev
-                </Chip>
-                <Chip
-                  as="a"
-                  className="bg-indigo-600 text-sm md:text-lg"
-                  href="mailto:atrin.hojjat@gmail.com"
-                >
-                  atrin.hojjat@gmail.com
-                </Chip>
-                {/* <Chip as="a" className="bg-indigo-600 text-sm md:text-lg" href="mailto:finlayrogers213@outlook.com">finlayrogers213@outlook.com</Chip> */}
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <Chip
-                as="a"
-                className="bg-indigo-600 text-xl"
-                href="https://github.com/deep-in-apeirophobia/"
-              >
-                Github
-              </Chip>
-              <Chip
-                as="a"
-                className="bg-indigo-600 text-xl"
-                href="https://www.linkedin.com/in/atrin-h/"
-              >
-                LinkedIn
-              </Chip>
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
-  );
+	return (
+		<PageMain
+			title="Get in touch"
+			intro={<p>Tell me what you&apos;re building, what you need from me and when you need it. A rough idea is enough to start. {AVAILABILITY}</p>}
+		>
+			<div className="mt-10 px-(--gutter)">
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+					<EmailButton className="min-h-14 px-8 text-xl" />
+					<CopyButton text={PRIMARY_EMAIL} label="Copy address" className="min-h-11 px-3 text-base" />
+				</div>
+				<dl className="mt-16 grid w-fit max-w-full grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-8 border-t border-stone-800 pt-6">
+					{ELSEWHERE.map(({ label, href, text }) => (
+						<div key={label} className="contents">
+							<dt className="text-stone-400">{label}</dt>
+							<dd>
+								<a href={href} className="inline-block rounded-sm py-2.5 text-stone-100 underline decoration-stone-600 underline-offset-4 transition-colors wrap-anywhere hover:decoration-stone-300">{text}</a>
+							</dd>
+						</div>
+					))}
+				</dl>
+			</div>
+		</PageMain>
+	);
 }

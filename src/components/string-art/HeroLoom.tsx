@@ -109,7 +109,7 @@ export default function HeroLoom({ quiet = false }: { quiet?: boolean }) {
 				<use href={`#${threadsId}`} stroke="#a3a3a3" strokeWidth="1" opacity="0.2" />
 			</svg>
 
-			<div className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${!lit ? 'opacity-0' : quiet ? 'opacity-60' : ''}`}>
+			<div data-lit={lit || undefined} className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${!lit ? 'opacity-0' : quiet ? 'opacity-60' : ''}`}>
 				{[INDIGO, PINK].map(light => (
 					<Light key={light.color} light={light} {...pointer}>
 						{HALO.map(([width, opacity]) => (

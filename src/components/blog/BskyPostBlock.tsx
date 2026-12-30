@@ -1,7 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { read } from "@/lib/atproto";
 import { formatDate } from "@/lib/blog/data";
-import { blogDeadline } from "@/lib/blog/deadline";
 import { safeHref } from "./links";
 
 type PostView = {
@@ -31,11 +30,11 @@ async function fetchPost(uri: string, signal: AbortSignal): Promise<PostView | u
  * An embedded Bluesky post. Shows a plain link while it loads, so a slow
  * AppView doesn't hold up the page, and keeps the link if the post can't be found.
  */
-export function BskyPostBlock({ uri }: { uri: string }) {
+export function BskyPostBlock({ uri, signal }: { uri: string; signal: AbortSignal }) {
 	const link = <PostLink href={safeHref(uri)} />;
 	return (
 		<Suspense fallback={link}>
-			<PostCard uri={uri} fallback={link} />
+			<PostCard uri={uri} signal={signal} fallback={link} />
 		</Suspense>
 	);
 }
@@ -50,8 +49,8 @@ function PostLink({ href }: { href: string | undefined }) {
 	);
 }
 
-async function PostCard({ uri, fallback }: { uri: string; fallback: ReactNode }) {
-	const post = await fetchPost(uri, await blogDeadline());
+async function PostCard({ uri, signal, fallback }: { uri: string; signal: AbortSignal; fallback: ReactNode }) {
+	const post = await fetchPost(uri, signal);
 	if (!post) return fallback;
 
 	const { author, record } = post;

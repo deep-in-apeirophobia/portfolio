@@ -1,6 +1,5 @@
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
-import { listPosts, postUrl } from "./data";
-import { BLOG_TIMEOUT_MS } from "./deadline";
+import { BLOG_TIMEOUT_MS, listPosts, postUrl } from "./data";
 import { postSummary } from "./summary";
 
 export type PostPreview = {

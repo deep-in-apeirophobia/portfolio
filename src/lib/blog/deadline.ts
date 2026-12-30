@@ -1,17 +1,12 @@
 import { headers } from "next/headers";
-
-/**
- * How long all the upstream reads behind one blog response may take together.
- * With an empty cache that is a DID lookup and then the records, so it leaves
- * room for both to be slow.
- */
-export const BLOG_TIMEOUT_MS = 10_000;
+import { BLOG_TIMEOUT_MS } from "./data";
 
 const deadlines = new WeakMap<object, AbortSignal>();
 
 /**
  * The time limit of the request being answered. The clock starts at the first
  * call, and the page, its metadata and its embeds all get the same signal.
+ * Server only: pass the signal to components that also render in the browser.
  *
  * It is kept per request, not in React's cache(): when a page fails, Next
  * renders again for the error page with an empty cache, and the metadata would

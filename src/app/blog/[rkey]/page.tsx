@@ -111,7 +111,7 @@ export default async function PostPage({ params }: Params) {
 
 			<div className="text-lg leading-relaxed [font-family:var(--font-space-grotesk)]">
 				{isLeafletContent(record.content) ? (
-					<LeafletContent content={record.content} />
+					<LeafletContent content={record.content} signal={await blogDeadline()} />
 				) : record.textContent ? (
 					record.textContent.split(/\n{2,}/).map((para, i) => (
 						<p key={i} className="my-4 whitespace-pre-wrap">

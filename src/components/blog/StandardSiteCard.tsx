@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { getRecord, parseAtUri } from "@/lib/atproto";
 import { PUBLICATION_URI, postUrl } from "@/lib/blog/data";
-import { blogDeadline } from "@/lib/blog/deadline";
 import type { Publication, StandardDocument } from "@/lib/blog/types";
 import { LinkCard } from "./LinkCard";
 import { safeHref } from "./links";
@@ -37,16 +36,16 @@ async function resolve(
  * be hosted anywhere, so the page doesn't wait for it. Shows nothing if it
  * can't be read.
  */
-export function StandardSiteCard({ uri }: { uri: string }) {
+export function StandardSiteCard({ uri, signal }: { uri: string; signal: AbortSignal }) {
 	return (
 		<Suspense>
-			<Card uri={uri} />
+			<Card uri={uri} signal={signal} />
 		</Suspense>
 	);
 }
 
-async function Card({ uri }: { uri: string }) {
-	const target = await resolve(uri, await blogDeadline()).catch(() => undefined);
+async function Card({ uri, signal }: { uri: string; signal: AbortSignal }) {
+	const target = await resolve(uri, signal).catch(() => undefined);
 	if (!target?.href) return null;
 	return <LinkCard href={target.href} title={target.title} description={target.description} />;
 }

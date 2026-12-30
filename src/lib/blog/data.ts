@@ -29,6 +29,13 @@ export type Post = {
 
 const REVALIDATE_SECONDS = 60;
 
+/**
+ * How long all the upstream reads behind one blog response may take together.
+ * With an empty cache that is a DID lookup and then the records, so it leaves
+ * room for both to be slow.
+ */
+export const BLOG_TIMEOUT_MS = 10_000;
+
 function toPost(envelope: RecordEnvelope<StandardDocument>): Post {
 	return { uri: envelope.uri, rkey: parseAtUri(envelope.uri).rkey, record: envelope.value };
 }

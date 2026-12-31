@@ -19,6 +19,8 @@ test('comes back on the way up, and joins the page again at the top', () => {
 
 test('does not leave while its menu is open or it has focus', () => {
 	assert.equal(move('back', 800, 900, true), 'back')
+	assert.equal(move('top', 0, 700, true), 'back')
+	assert.equal(move('top', 0, 60, true), 'top')
 })
 
 test('ignores a trembling finger', () => {

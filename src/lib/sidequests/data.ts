@@ -200,9 +200,16 @@ export function knownSidequests(): Sidequests | undefined {
 	return latest.list;
 }
 
-/** A small copy of a listed project's own preview picture, by file name. */
-export async function sidequestPicture(file: string): Promise<Buffer | undefined> {
+/**
+ * A small copy of a listed project's own preview picture, by file name, and
+ * for how many seconds it may be kept: no longer than its list would be.
+ */
+export async function sidequestPicture(file: string): Promise<{ picture: Buffer; maxAge: number } | undefined> {
 	// A page can outlive the server that made it, and ask a new one that hasn't looked yet.
 	if (!memory.latest) await listSidequests();
-	return memory.latest?.list.pictures.get(file) ?? memory.before?.get(file);
+	const { latest, before } = memory;
+	const current = latest?.list.pictures.get(file);
+	if (current) return { picture: current, maxAge: Math.max(0, Math.floor((latest!.loadedAt + MAX_STALE_MS - Date.now()) / 1000)) };
+	const previous = before?.get(file);
+	return previous && { picture: previous, maxAge: 0 };
 }

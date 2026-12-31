@@ -312,11 +312,12 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 
 	return (
 		<article id={projectId(p.name)} data-project={index} aria-labelledby={`${projectId(p.name)}-title`} className="scroll-mt-6 py-8 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start md:gap-x-10">
-			{/* Two pictures, each with its own description. The hidden one is lazy, so it is never downloaded. */}
-			<div className="relative aspect-5/4 w-full lg:hidden">
+			{/* Two pictures, each with its own description. The hidden one is lazy, so it is never downloaded.
+			    From 900px the index may be pinned, which shows the wide one. */}
+			<div className="relative aspect-5/4 w-full min-[900px]:hidden">
 				<Poster image={p.phonePoster} sizes="(min-width: 768px) 45vw, 100vw" />
 			</div>
-			<div className="relative aspect-video w-full max-lg:hidden">
+			<div className="relative aspect-video w-full max-[900px]:hidden">
 				<Poster image={p.poster} sizes={SIZES} />
 			</div>
 			<div className="mt-4 space-y-2 md:mt-0">

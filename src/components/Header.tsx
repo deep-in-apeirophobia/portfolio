@@ -50,8 +50,9 @@ export default function Header() {
 				<span className="font-script text-[min(1.5rem,6.2vw)] leading-none whitespace-nowrap text-stone-50">Atrin Hojjat</span>
 			</SiteLink>
 
+			{/* The links need 56rem to stay clear of the name when a visitor widens the letter spacing. */}
 			<nav aria-label="Site" className="flex items-center">
-				<ul className="flex gap-x-5 max-md:hidden lg:gap-x-9">
+				<ul className="flex gap-x-7 max-[56rem]:hidden lg:gap-x-9">
 					{PAGES.map(({ href, label }) => (
 						<li key={href}>
 							<SiteLink
@@ -65,12 +66,12 @@ export default function Header() {
 					))}
 				</ul>
 				{/* The button needs scripts. Without them a link to the same pages in the footer takes its place. */}
-				<div className="menu-button relative size-[calc(min(1.25rem,7vw)+2rem)] shrink-0 md:hidden">
+				<div className="menu-button relative size-[calc(min(1.25rem,7vw)+2rem)] shrink-0 min-[56rem]:hidden">
 					<Menu pathname={pathname} />
 				</div>
 				<noscript>
 					<style>{`.menu-button { display: none }`}</style>
-					<a href="#site-links" className="block py-2.5 underline underline-offset-4 md:hidden">Pages</a>
+					<a href="#site-links" className="block py-2.5 underline underline-offset-4 min-[56rem]:hidden">Pages</a>
 				</noscript>
 			</nav>
 		</header>

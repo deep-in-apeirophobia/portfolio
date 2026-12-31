@@ -416,7 +416,10 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 		const article = panelOf(kept.project)
 		const same = kept.part ? article?.querySelector<HTMLElement>(`[data-part="${kept.part}"]`) : null
 		const fallback = pinned ? rowOf(kept.project) : article?.querySelector<HTMLElement>('h3')
-		;(same ?? fallback)?.focus({ preventScroll: true })
+		const target = same ?? fallback
+		target?.focus({ preventScroll: true })
+		// It may have ended up outside the window, or further along the row of pictures.
+		if (!pinned) target?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
 	}, [pinned, active])
 
 	// A row chosen from the keyboard: once its panel is showing, focus goes to it,

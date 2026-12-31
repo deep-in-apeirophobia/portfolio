@@ -14,8 +14,9 @@ export function headerPlace(was: HeaderPlace, { y, last, height, held }: { y: nu
 	if (Math.abs(y - last) < NUDGE) return null
 	// Until it has left the window it scrolls with the page, like anything else on it.
 	if (y <= height && was === 'top') return 'top'
-	if (y < last) return 'back'
-	return y > height && !held ? 'away' : was
+	// In use, it comes along over the page instead of being left behind with its menu open.
+	if (y < last || held) return 'back'
+	return y > height ? 'away' : was
 }
 
 /** Where it starts: a link into the page, or a step back, opens it part of the way down. */

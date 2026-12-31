@@ -5,7 +5,7 @@ import { useCallback, type ComponentProps, type MouseEvent } from "react"
 import { forgetPlace } from "./projects/place"
 
 /** How long to wait for the page to arrive and settle into its layout, in ms. */
-const PATIENCE = 4000
+const PATIENCE = 10_000
 
 /** What takes focus for a section: a project's panel where the index is pinned, otherwise the heading. */
 function sectionTargets(id: string) {

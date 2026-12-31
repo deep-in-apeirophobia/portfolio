@@ -53,6 +53,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 			tags: record.tags,
 			images: cover ? [`${SITE_URL}${mediaUrl(cover)}`] : undefined,
 		},
+		twitter: {
+			card: cover ? "summary_large_image" : "summary",
+			title: record.title,
+			description,
+			images: cover ? [`${SITE_URL}${mediaUrl(cover)}`] : undefined,
+		},
 	};
 }
 
@@ -82,8 +88,8 @@ export default async function PostPage({ params }: Params) {
 					← {publication.name}
 				</Link>
 
-				<header className="mb-12 mt-8">
-					<h1 className="wrap-anywhere text-balance text-4xl font-bold leading-tight text-stone-50 md:text-5xl md:leading-none [font-family:var(--font-space-grotesk)]">
+				<header className="mb-12 mt-8 wrap-anywhere">
+					<h1 className="text-balance text-4xl font-bold leading-tight text-stone-50 md:text-5xl md:leading-none [font-family:var(--font-space-grotesk)]">
 						{record.title}
 					</h1>
 					{record.description && (
@@ -128,14 +134,14 @@ export default async function PostPage({ params }: Params) {
 								href={discussion}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
+								className="relative text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 after:absolute after:-inset-y-3 after:inset-x-0 hover:text-indigo-200"
 							>
 								Discuss on Bluesky
 							</a>
 						)}
 						<a
 							href={SUBSCRIBE_URL}
-							className="text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
+							className="relative text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 after:absolute after:-inset-y-3 after:inset-x-0 hover:text-indigo-200"
 						>
 							Subscribe
 						</a>

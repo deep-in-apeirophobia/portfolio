@@ -3,6 +3,7 @@
 import { useMotionValueEvent, useScroll, motion, AnimatePresence } from "motion/react"
 import Image from "next/image"
 import { useState } from "react"
+import photo from "../../public/profile-small.jpg"
 
 export default function ProfileBadge() {
 	const { scrollY } = useScroll()
@@ -50,7 +51,7 @@ export default function ProfileBadge() {
 
 				<motion.div className="overflow-hidden rounded-full w-[36px] h-[36px]">
 					<Image 
-						src='/profile-small.jpg'
+						src={photo}
 						alt=""
 						width={36}
 						height={36}

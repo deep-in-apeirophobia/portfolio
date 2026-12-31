@@ -18,7 +18,7 @@ export default function Contact() {
           <ProfileBadgeAbout />
 
           <div className="max-w-[90%] space-y-8 rounded-lg bg-neutral-700/30 bg-clip-padding p-8 text-lg backdrop-blur-lg backdrop-filter md:w-[600px] md:text-4xl">
-            <div className="flex gap-2">
+            <div className="flex gap-2 max-[19.9rem]:flex-wrap">
               <span>Email:</span>
               <div className="flex flex-row flex-wrap items-center gap-2">
                 <Chip
@@ -38,7 +38,7 @@ export default function Contact() {
               </div>
             </div>
 
-            <div className="flex gap-4">
+            <div className="flex gap-4 max-[19.9rem]:flex-wrap">
               <Chip
                 as="a"
                 className="bg-indigo-600 text-xl"

@@ -28,7 +28,7 @@ export default function SidequestRow({ items }: { items: Sidequest[] }) {
 	// Tabbing only scrolls the link's text into view, so bring the rest of the card along.
 	const showCard = (e: FocusEvent<HTMLLIElement>) => {
 		if (!e.target.matches(':focus-visible')) return
-		e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'start' })
+		e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'start', behavior: 'instant' })
 	}
 
 	return (
@@ -82,7 +82,7 @@ function Preview({ item, first }: { item: Sidequest, first: boolean }) {
 	return (
 		<div ref={ref} inert aria-hidden="true" className="pointer-events-none relative aspect-[1200/630] shrink-0 overflow-hidden border-b border-stone-800">
 			<svg className="absolute inset-0 h-full w-full stroke-indigo-400/45">
-				<Threads threads={figureFor(item.name)} draw="view" />
+				<Threads threads={figureFor(item.name)} draw="load" />
 			</svg>
 			{item.image ? (
 				// Served from the list itself, so it goes away when the project does; next/image would keep a copy.

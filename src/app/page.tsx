@@ -32,8 +32,8 @@ const PERSON = {
 export default function Home() {
   return (
     <div className="w-full bg-stone-950 ">
-			<ProfileBadge />
 			<main>
+				<ProfileBadge />
 				<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON) }} />
 				<section aria-labelledby="hero-title" className="relative flex min-h-svh w-full items-center overflow-hidden">
 					<HeroLoom />
@@ -66,7 +66,7 @@ export default function Home() {
 						{TECH_FOOTER.map(x => <Chip as="span" key={x}>{x}</Chip>)}
 					</p>
 
-					<div className="flex gap-2">
+					<div className="flex gap-2 max-[19.9rem]:flex-wrap">
 						<span>Email:</span>
 						<div className="flex flex-col items-start gap-2">
 							<Chip as="a" href={`mailto:${PRIMARY_EMAIL}`}>{PRIMARY_EMAIL}</Chip>

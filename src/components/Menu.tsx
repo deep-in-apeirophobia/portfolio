@@ -36,7 +36,7 @@ const Menu = () => {
 				<MotionConfig reducedMotion="user" transition={reduceMotion ? { duration: 0 } : undefined}>
 					<m.div
 						tabIndex={-1}
-						className="
+						className="site-menu
 							absolute top-10 left-4 md:left-10 p-4 outline-none
 							border-solid bg-neutral-800  overflow-hidden
 							flex flex-row items-start md:items-center z-50 "
@@ -155,6 +155,20 @@ const Menu = () => {
 					</m.div>
 				</MotionConfig>
 			</LazyMotion>
+			{/* The same menu without scripts: same place, icon and links, opened by the browser itself. */}
+			<noscript>
+				<style>{`.site-menu { display: none !important } .plain-menu summary::-webkit-details-marker { display: none }`}</style>
+				<details className="plain-menu absolute left-4 top-10 z-50 rounded-[26px] bg-neutral-800 p-4 md:left-10 open:md:flex open:md:items-center">
+					<summary aria-label="Menu" className="-m-4 w-fit list-none rounded-full p-4">
+						<svg aria-hidden="true" width="20" height="20" viewBox="0 0 40 40" className="stroke-white stroke-[5px]">
+							<path d="M0 4H40M0 20H40M0 36H40" />
+						</svg>
+					</summary>
+					<ul className="flex flex-col gap-2 px-4 pt-4 md:flex-row md:gap-8 md:px-8 md:pt-0">
+						{LINKS.map(({ href, label }) => <li key={href}><a href={href} className="block py-1 md:py-0">{label}</a></li>)}
+					</ul>
+				</details>
+			</noscript>
 		</nav>
 	)
 }

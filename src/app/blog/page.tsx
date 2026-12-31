@@ -22,7 +22,7 @@ export default async function BlogIndex() {
 
 	return (
 		<main className="mx-auto w-full max-w-3xl px-6 pb-28 pt-36 md:pt-44">
-			<header className="mb-16 md:mb-20">
+			<header className="mb-16 wrap-anywhere md:mb-20">
 				<h1 className="text-6xl text-stone-50 md:text-7xl [font-family:var(--font-marck-script)]">{publication.name}</h1>
 				{publication.description && (
 					<p className="mt-5 max-w-xl text-xl text-stone-400 [font-family:var(--font-atma)]">{publication.description}</p>

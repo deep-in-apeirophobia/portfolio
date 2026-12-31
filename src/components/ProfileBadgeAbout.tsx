@@ -3,10 +3,11 @@
 import { motion, MotionConfig } from "motion/react"
 import Image from "next/image"
 import { useState } from "react"
+import photo from "../../public/profile-small.jpg"
 
 export default function ProfileBadgeAbout({ as = 'span' }: { as?: 'h1' | 'span' }) {
 	const Greeting = as === 'h1' ? motion.h1 : motion.span
-	// Once it has slid open, the greeting may grow with wider letter spacing instead of being cut.
+	// Once it has slid open, large or widely spaced text may wrap instead of being cut.
 	const [open, setOpen] = useState(false)
 
 	return (
@@ -14,7 +15,7 @@ export default function ProfileBadgeAbout({ as = 'span' }: { as?: 'h1' | 'span' 
 			<div
 				className="
 					rounded-full  group 
-					overflow-hidden relative
+					overflow-hidden relative max-w-full
 					 md:p-4 min-h-[100px]"
 			>
 				<div className="
@@ -28,13 +29,13 @@ export default function ProfileBadgeAbout({ as = 'span' }: { as?: 'h1' | 'span' 
 					layout
 					className="
 						rounded-full  border-solid bg-neutral-900  overflow-hidden
-						flex flex-row items-center z-20 text-3xl max-[359px]:text-2xl md:text-5xl"
+						flex flex-row items-center z-20 text-3xl max-[333px]:text-2xl md:text-5xl"
 				>
 
 
-					<motion.div className="overflow-hidden rounded-full w-[100px] h-[100px]">
+					<motion.div className="overflow-hidden rounded-full w-[100px] h-[100px] shrink-0">
 						<Image 
-							src='/profile-small.jpg'
+							src={photo}
 							alt=""
 							loading="eager"
 							fetchPriority="high"
@@ -47,7 +48,7 @@ export default function ProfileBadgeAbout({ as = 'span' }: { as?: 'h1' | 'span' 
 						animate={{ opacity: 1, x: 0, width: '14ch'}}
 						exit={{ opacity: 0, x: 10, width: 0}}
 						onAnimationComplete={() => setOpen(true)}
-						className={`px-4 overflow-hidden text-nowrap ${open ? 'min-w-max' : ''}`}
+						className={`px-4 overflow-hidden ${open ? 'min-w-min' : 'text-nowrap'}`}
 					>
 						Hi, I&apos;m Atrin!
 					</Greeting>

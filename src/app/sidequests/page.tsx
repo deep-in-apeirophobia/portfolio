@@ -19,7 +19,7 @@ export default function SidequestsPage() {
 	return (
 		<main className="min-h-screen w-full bg-stone-950 pb-28 pt-36 text-stone-300 md:pt-44">
 			<header className="mb-12 px-6 md:mb-16 md:px-20">
-				<h1 className="text-6xl text-stone-50 md:text-7xl [font-family:var(--font-marck-script)]">Sidequests</h1>
+				<h1 className="text-6xl max-[19.9rem]:text-[18vw] text-stone-50 md:text-7xl [font-family:var(--font-marck-script)]">Sidequests</h1>
 				<p className="mt-5 max-w-xl text-xl text-stone-400 [font-family:var(--font-atma)]">
 					Small things I build on the side. If it&apos;s here, it&apos;s live and you can open it.
 				</p>

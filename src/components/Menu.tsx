@@ -128,8 +128,8 @@ const Menu = ({ pathname }: { pathname: string }) => {
 											<SiteLink
 												href={href}
 												aria-current={current(pathname, href)}
-												// The link moves focus to where it leads.
-												onClick={() => setOpen(false)}
+												// The link moves focus to where it leads, unless that opens in a new tab or window.
+												onClick={(e) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ? closeMenu() : setOpen(false)}
 												className="block rounded-sm py-2.5 text-[min(1.125rem,7vw)] transition-colors hover:text-indigo-200 aria-[current]:text-indigo-300 focus-visible:outline-offset-0"
 											>
 												{label}

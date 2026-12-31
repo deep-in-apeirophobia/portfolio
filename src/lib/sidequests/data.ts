@@ -15,7 +15,7 @@ import {
 	type Seen,
 	type Sidequest,
 } from "./select";
-import { readImage, shrink, within } from "./pictures";
+import { readImage, retire, shrink, within, type Retired } from "./pictures";
 
 /** How long an answer is reused as it is. GitHub allows 60 anonymous requests an hour. */
 const MAX_AGE_MS = 5 * 60_000;
@@ -183,8 +183,8 @@ async function load(): Promise<Loaded> {
 const kept = globalThis as typeof globalThis & {
 	sidequests?: {
 		latest?: { loadedAt: number; list: Loaded };
-		/** The pictures of the list before, which a page that is still open may yet ask for. */
-		before?: Map<string, Buffer>;
+		/** Pictures of earlier lists. */
+		retired?: Map<string, Retired>;
 		loading?: Promise<Loaded>;
 		next?: NodeJS.Timeout;
 	};
@@ -195,8 +195,11 @@ const memory = (kept.sidequests ??= {});
 export function listSidequests(): Promise<Sidequests> {
 	return (memory.loading ??= load()
 		.then((list) => {
-			memory.before = memory.latest?.list.pictures;
-			memory.latest = { loadedAt: Date.now(), list };
+			const now = Date.now();
+			const was = (memory.latest?.list.items ?? []).map(({ url }) => ({ url, files: remembered(url)?.files ?? [] }));
+			const listed = new Set(list.items.map(({ url }) => url));
+			memory.retired = retire(memory.retired ?? new Map(), was, { listed, now, maxAge: MAX_STALE_MS });
+			memory.latest = { loadedAt: now, list };
 			return list;
 		})
 		.finally(() => {
@@ -221,14 +224,19 @@ export function knownSidequests(): Sidequests | undefined {
 
 /**
  * A small copy of a listed project's own preview picture, by file name, and
- * for how many seconds it may be kept: no longer than its list would be.
+ * for how many seconds it may be kept: no longer than its page may stay listed without being seen again.
  */
 export async function sidequestPicture(file: string): Promise<{ picture: Buffer; maxAge: number } | undefined> {
 	// A page can outlive the server that made it, and ask a new one that hasn't looked yet.
 	if (!memory.latest) await listSidequests();
-	const { latest, before } = memory;
+	const { latest, retired } = memory;
+	const now = Date.now();
 	const current = latest?.list.pictures.get(file);
-	if (current) return { picture: current, maxAge: Math.max(0, Math.floor((latest!.loadedAt + MAX_STALE_MS - Date.now()) / 1000)) };
-	const previous = before?.get(file);
-	return previous && { picture: previous, maxAge: 0 };
+	if (current) {
+		const name = file.split("-")[0];
+		const at = Math.max(...latest!.list.seen.filter(({ item }) => item.image?.endsWith(`/${name}`)).map((s) => s.at));
+		return { picture: current, maxAge: Math.max(0, Math.floor((at + MAX_STALE_MS - now) / 1000)) };
+	}
+	const previous = retired?.get(file);
+	return previous && previous.until > now ? { picture: previous.picture, maxAge: 0 } : undefined;
 }

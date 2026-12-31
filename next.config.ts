@@ -69,7 +69,7 @@ const nextConfig: NextConfig = {
 			{ source: "/((?!blog/media/|ingest/|monitoring).*)", headers: SECURITY_HEADERS },
 			// Made for each request, but the same for everyone. Next would say no-store, and then
 			// the browser can't bring the page back at once when the visitor goes back to it.
-			...["/blog", "/blog/:post([^.]+)", "/sidequests"].map((source) => ({
+			...["/blog", "/blog/:post([^/.]+)", "/sidequests"].map((source) => ({
 				source,
 				headers: [{ key: "Cache-Control", value: "private, no-cache" }],
 			})),

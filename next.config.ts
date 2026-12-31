@@ -77,6 +77,9 @@ const nextConfig: NextConfig = {
 	},
 	async redirects() {
 		return [
+			// One address for each page. Next would do this itself, but it is off for PostHog's
+			// sake (skipTrailingSlashRedirect), whose addresses end in a slash.
+			{ source: "/:path((?!ingest/|monitoring).+)/", destination: "/:path", permanent: true },
 			// The Leaflet publication's url is https://atrin.dev and each post's
 			// standard.site path is "/<rkey>", so canonical post URLs land on the
 			// site root. Send any TID-shaped root path to the blog route, which

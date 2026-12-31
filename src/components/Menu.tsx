@@ -3,7 +3,7 @@ import { AnimatePresence, LazyMotion, MotionConfig, useReducedMotion } from "mot
 import * as m from "motion/react-m"
 import { useRef, useState } from "react"
 import { current, PAGES } from "@/lib/nav"
-import SectionLink from "./SectionLink"
+import SiteLink from "./SiteLink"
 
 /** The part that animates is a separate download, so it doesn't hold up the page. Until it is here the menu opens without. */
 let animated = false
@@ -125,15 +125,15 @@ const Menu = ({ pathname }: { pathname: string }) => {
 											animate={{ opacity: 1, x: 0, y: 0 }}
 											exit={{ opacity: 0, x: -10, y: 5 }}
 										>
-											<SectionLink
+											<SiteLink
 												href={href}
 												aria-current={current(pathname, href)}
-												// A link to a section moves focus there itself.
-												onClick={() => href.includes('#') ? setOpen(false) : closeMenu()}
+												// The link moves focus to where it leads.
+												onClick={() => setOpen(false)}
 												className="block rounded-sm py-2.5 text-[min(1.125rem,7vw)] transition-colors hover:text-indigo-200 aria-[current]:text-indigo-300 focus-visible:outline-offset-0"
 											>
 												{label}
-											</SectionLink>
+											</SiteLink>
 										</m.li>
 									))}
 								</ul>

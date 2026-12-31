@@ -1,14 +1,13 @@
 "use client"
 
 import Image from "next/image"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import photo from "../../public/profile-small.jpg"
 import { current, PAGES } from "@/lib/nav"
 import { firstHeaderPlace, headerPlace, type HeaderPlace } from "./headerPlace"
 import Menu from "./Menu"
-import SectionLink from "./SectionLink"
+import SiteLink from "./SiteLink"
 
 /**
  * Atrin's name and the way around the site. At the top of a page it is part
@@ -46,22 +45,22 @@ export default function Header() {
 					: `fixed h-14 border-b border-stone-800 bg-stone-950 transition-transform duration-200 ease-out motion-reduce:transition-none ${place === 'away' ? '-translate-y-full' : ''}`
 			}`}
 		>
-			<Link href="/" aria-label="Atrin Hojjat, home" className="flex min-w-0 items-center gap-[10px] rounded-full py-1 pr-2">
+			<SiteLink href="/" aria-label="Atrin Hojjat, home" className="flex min-w-0 items-center gap-[10px] rounded-full py-1 pr-2">
 				<Image src={photo} alt="" width={36} height={36} loading="eager" className="size-[36px] shrink-0 rounded-full" />
 				<span className="font-script text-[min(1.5rem,6.2vw)] leading-none whitespace-nowrap text-stone-50">Atrin Hojjat</span>
-			</Link>
+			</SiteLink>
 
 			<nav aria-label="Site" className="flex items-center">
 				<ul className="flex gap-x-5 max-md:hidden lg:gap-x-9">
 					{PAGES.map(({ href, label }) => (
 						<li key={href}>
-							<SectionLink
+							<SiteLink
 								href={href}
 								aria-current={current(pathname, href)}
 								className="block rounded-sm py-2.5 text-stone-300 transition-colors hover:text-white aria-[current]:text-indigo-300"
 							>
 								{label}
-							</SectionLink>
+							</SiteLink>
 						</li>
 					))}
 				</ul>

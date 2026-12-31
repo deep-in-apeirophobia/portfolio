@@ -58,7 +58,7 @@ export default function SidequestRow({ items }: { items: Sidequest[] }) {
 							<p className="mt-2 text-stone-400 wrap-anywhere">{item.description}</p>
 							<p className="mt-auto pt-6 text-sm text-stone-400 wrap-anywhere">
 								{EXTRAS[item.url]?.note && <span className="mb-1 block text-indigo-200">{EXTRAS[item.url]?.note}</span>}
-								{new URL(item.url).hostname}
+								{new URL(item.url).hostname}<span aria-hidden="true">&nbsp;↗</span>
 							</p>
 						</div>
 					</li>

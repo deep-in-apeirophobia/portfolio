@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
@@ -8,6 +9,12 @@ export async function register() {
     EventEmitter.defaultMaxListeners = 20;
 
     await import('../sentry.server.config');
+
+    // So that the first visitor after a deploy doesn't wait for it. It never throws.
+    if (process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD) {
+      const { listSidequests } = await import('@/lib/sidequests/data');
+      void listSidequests();
+    }
   }
 
   if (process.env.NEXT_RUNTIME === 'edge') {

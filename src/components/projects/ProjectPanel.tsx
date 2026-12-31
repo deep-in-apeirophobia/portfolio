@@ -23,8 +23,8 @@ const POSTER_BOX = "aspect-video w-full max-w-[calc((100svh-var(--pad)-21rem)*16
  */
 const SIZES = "(min-width: 2000px) 1105px, (min-width: 900px) 55vw, (min-width: 768px) 45vw, 100vw"
 
-/** For the row of pictures in the plain list, which are part of the window wide. */
-const STRIP_SIZES = "(min-width: 1024px) 28vw, (min-width: 768px) 40vw, (min-width: 640px) 44vw, 82vw"
+/** For the row of pictures in the plain list. Windows that may become pinned ask for the same size as there. */
+const STRIP_SIZES = "(min-width: 2000px) 1105px, (min-width: 900px) 55vw, (min-width: 768px) 40vw, (min-width: 640px) 44vw, 82vw"
 
 const focus = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300"
 
@@ -338,7 +338,7 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 									<Poster image={image} sizes={STRIP_SIZES} />
 									<span className="sr-only"> (opens the full picture in a new tab)</span>
 								</a>
-								<figcaption className="mt-2 text-sm text-stone-400">{image.label}</figcaption>
+								<figcaption className="mt-2 text-sm text-stone-400">{image.label}<span aria-hidden="true">&nbsp;↗</span></figcaption>
 							</figure>
 						</li>
 					))}

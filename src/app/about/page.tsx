@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import ExternalLink from "@/components/ExternalLink";
 import PageMain from "@/components/PageMain";
-import SectionLink from "@/components/SectionLink";
+import SiteLink from "@/components/SiteLink";
 import { projectId } from "@/components/projects/projectId";
 import { GITHUB_URL, LINKEDIN_URL } from "@/lib/contact";
 import { pageMetadata } from "@/lib/metadata";
@@ -53,12 +53,12 @@ export default function About() {
 			</div>
 
 			<section aria-labelledby="work-title" className="mt-20 px-(--gutter)">
-				<h2 id="work-title" className="text-section text-stone-50">Where I&apos;ve worked</h2>
+				<h2 id="work-title" className="text-section text-stone-50">What I&apos;ve worked on</h2>
 				<ul className="mt-8 max-w-5xl border-b border-stone-800">
 					{WORK.map(({ name, role, years, stack }) => (
 						<li key={name} className="grid gap-x-8 gap-y-1 border-t border-stone-800 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_7rem] md:items-baseline">
 							<h3 className="text-item text-stone-50">
-								<SectionLink href={`/#${projectId(name)}`} className="inline-block rounded-sm py-1.5 underline decoration-stone-700 decoration-1 underline-offset-[6px] transition-colors hover:decoration-stone-300">{name}</SectionLink>
+								<SiteLink href={`/#${projectId(name)}`} className="inline-block rounded-sm py-1.5 underline decoration-stone-700 decoration-1 underline-offset-[6px] transition-colors hover:decoration-stone-300">{name}</SiteLink>
 							</h3>
 							<p>
 								{role}
@@ -69,7 +69,7 @@ export default function About() {
 					))}
 				</ul>
 				<p className="mt-6 flex flex-wrap gap-x-7">
-					<SectionLink href="/#projects" className={`${link} py-2.5`}>See the projects</SectionLink>
+					<SiteLink href="/#projects" className={`${link} py-2.5`}>See the projects</SiteLink>
 					<ExternalLink href={LINKEDIN_URL} className={`${link} py-2.5`}>LinkedIn</ExternalLink>
 					<ExternalLink href={GITHUB_URL} className={`${link} py-2.5`}>GitHub</ExternalLink>
 				</p>

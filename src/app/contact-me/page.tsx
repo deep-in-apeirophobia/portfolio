@@ -29,13 +29,14 @@ export default function Contact() {
 			<div className="mt-10 px-(--gutter)">
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
 					<EmailButton className="min-h-14 px-8 text-xl" />
-					<CopyButton text={PRIMARY_EMAIL} label="Copy address" className="min-h-11 px-3 text-base max-sm:-ml-3" />
+					<CopyButton text={PRIMARY_EMAIL} label="Copy address" className="min-h-11 px-3 text-base text-stone-200 underline decoration-stone-600 underline-offset-4 max-sm:-ml-3" />
 				</div>
 				<dl className="mt-16 w-fit max-w-full border-t border-stone-800 pt-6">
 					{ELSEWHERE.map(({ label, href, text }) => (
-						// The value goes under its label when large text leaves no room beside it.
-						<div key={label} className="flex flex-wrap items-baseline gap-x-6">
-							<dt className="w-28 text-stone-400">{label}</dt>
+						// Beside its label where there is room for the longest of them, otherwise under it.
+						// (Media queries in rem count the browser's text size too.)
+						<div key={label} className="items-baseline gap-x-6 max-[24rem]:pt-3 min-[24rem]:flex">
+							<dt className="shrink-0 text-stone-400 min-[24rem]:w-26">{label}</dt>
 							<dd className="min-w-0">
 								{href.startsWith("mailto:") ? <a href={href} className={link}>{text}</a> : <ExternalLink href={href} className={link}>{text}</ExternalLink>}
 							</dd>

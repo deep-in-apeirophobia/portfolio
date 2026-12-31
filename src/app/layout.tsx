@@ -3,6 +3,7 @@ import { Marck_Script, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
+import KeepPlace from "@/components/KeepPlace";
 import { Analytics } from "@/components/Analytics";
 import { SITE_URL } from "@/lib/blog/data";
 import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "@/lib/metadata";
@@ -44,6 +45,7 @@ export default function RootLayout({
 					{children}
 				</div>
 				<Footer />
+				<KeepPlace />
 				<Analytics />
 			</body>
 		</html>

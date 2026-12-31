@@ -23,13 +23,12 @@ type Kept = { project: number, place: boolean, focus: boolean, part: string | nu
 
 /**
  * Makes the address name `project`, so that copying it links to what is on
- * screen. Unless one was chosen, only an address that already names a project
- * is changed. No history entry, no scroll. Next gets no state of ours to
- * mistake for its own, or it would put the old address back later.
+ * screen. No history entry, no scroll. Next gets no state of ours to mistake
+ * for its own, or it would put the old address back later.
  */
-function nameInAddress(project: Project, chosen = false) {
+function nameInAddress(project: Project) {
 	const hash = `#${projectId(project.name)}`
-	if (location.hash !== hash && (chosen || location.hash.startsWith('#project-'))) history.replaceState(null, '', hash)
+	if (location.hash !== hash) history.replaceState(null, '', hash)
 }
 
 const instant = (top: number) => window.scrollTo({ top, behavior: 'instant' })
@@ -92,7 +91,11 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 	/** Set while the layout is changing: at the start, and when the window changes size. */
 	const settling = useRef(0)
 	/** The address follows the project on screen, but not the ones that go by while the layout is changing. */
-	const follow = useCallback((i: number) => { if (!settling.current && projects[i]) nameInAddress(projects[i]) }, [projects])
+	const follow = useCallback((i: number) => {
+		if (settling.current || !projects[i]) return
+		// Only an address that names one of the projects already.
+		if (projects.some(p => location.hash === `#${projectId(p.name)}`)) nameInAddress(projects[i])
+	}, [projects])
 
 	const toggle = useCallback((name: string) => setOpened(was => {
 		const next = new Set(was)
@@ -203,10 +206,23 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 		note()
 		update()
 		window.addEventListener('resize', onResize)
+		// The layout is sized in rem, so new browser text size is as good as a new window size.
+		const ruler = document.body.appendChild(document.createElement('div'))
+		ruler.style.cssText = 'position:absolute;width:1rem;visibility:hidden'
+		let width = ruler.offsetWidth
+		const textSize = new ResizeObserver(() => {
+			if (ruler.offsetWidth === width) return
+			width = ruler.offsetWidth
+			refused.current = ''
+			onResize()
+		})
+		textSize.observe(ruler)
 		window.addEventListener('scroll', note, { passive: true })
 		return () => {
 			clearTimeout(settling.current)
 			settling.current = 0
+			textSize.disconnect()
+			ruler.remove()
 			window.removeEventListener('resize', onResize)
 			window.removeEventListener('scroll', note)
 		}
@@ -426,7 +442,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 		// Ctrl-click and the like ask the browser for a new tab or window: let it.
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
 		e.preventDefault()
-		nameInAddress(projects[i], true)
+		nameInAddress(projects[i])
 		// A click with no pointer behind it came from the keyboard or assistive technology.
 		const keyed = e.detail === 0
 		if (keyed && i !== active) wanted.current = i

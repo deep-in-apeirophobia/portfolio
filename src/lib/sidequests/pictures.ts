@@ -6,6 +6,15 @@ const WIDTHS = [400, 800];
 /** Larger than any link-preview picture should be. */
 const MAX_BYTES = 5 * 1024 * 1024;
 
+/** `work`, unless `limit` comes first. The work itself can't be stopped, but nothing waits for it any longer. */
+export function within<T>(limit: AbortSignal, work: Promise<T>): Promise<T> {
+	const over = new Promise<never>((_, reject) => {
+		if (limit.aborted) reject(limit.reason);
+		limit.addEventListener("abort", () => reject(limit.reason), { once: true });
+	});
+	return Promise.race([work, over]);
+}
+
 /** The body of an image response, or null when it isn't one or is too large. */
 export async function readImage(res: Response): Promise<Buffer | null> {
 	if (!res.headers.get("content-type")?.startsWith("image/") || Number(res.headers.get("content-length")) > MAX_BYTES) {

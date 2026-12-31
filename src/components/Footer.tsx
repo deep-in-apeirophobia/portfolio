@@ -1,9 +1,8 @@
-import Link from "next/link"
 import { GITHUB_URL, LINKEDIN_URL } from "@/lib/contact"
 import { PAGES } from "@/lib/nav"
 import ExternalLink from "./ExternalLink"
 import FooterCall from "./FooterCall"
-import SectionLink from "./SectionLink"
+import SiteLink from "./SiteLink"
 
 const link = "inline-block rounded-sm py-2.5 text-stone-300 transition-colors hover:text-white"
 
@@ -15,9 +14,9 @@ export default function Footer() {
 			<div className="flex flex-wrap items-center justify-between gap-x-12 gap-y-4 border-t border-stone-800 pt-6">
 				<nav id="site-links" aria-label="Footer">
 					<ul className="flex flex-wrap gap-x-7">
-						<li><Link href="/" className={link}>Home</Link></li>
+						<li><SiteLink href="/" className={link}>Home</SiteLink></li>
 						{PAGES.map(({ href, label }) => (
-							<li key={href}><SectionLink href={href} className={link}>{label}</SectionLink></li>
+							<li key={href}><SiteLink href={href} className={link}>{label}</SiteLink></li>
 						))}
 					</ul>
 				</nav>

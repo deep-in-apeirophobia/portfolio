@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Projects from "@/components/projects/Projects";
 import HeroCopy from "@/components/HeroCopy";
-import KeepPlace from "@/components/KeepPlace";
 import Services from "@/components/Services";
 import HeroLoom from "@/components/string-art/HeroLoom";
 import LatestPosts from "@/components/blog/LatestPosts";
@@ -29,7 +28,6 @@ export default function Home() {
 	return (
 		<main>
 			<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON) }} />
-			<KeepPlace />
 			<section aria-labelledby="hero-title" className="relative flex min-h-svh w-full items-center overflow-hidden">
 				<HeroLoom />
 				<HeroCopy className="relative z-10 w-full px-(--gutter) pb-16 pt-28 md:pb-24 md:pt-32" />

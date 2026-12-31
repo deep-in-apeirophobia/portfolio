@@ -13,7 +13,7 @@ import {
 	type Repo,
 	type Sidequest,
 } from "./select";
-import { readImage, shrink } from "./pictures";
+import { readImage, shrink, within } from "./pictures";
 
 /** How long an answer is reused as it is. GitHub allows 60 anonymous requests an hour. */
 const MAX_AGE_MS = 5 * 60_000;
@@ -25,6 +25,8 @@ const MAX_STALE_MS = 60 * 60_000;
 /** After a failure, look again sooner. */
 const RETRY_AGE_MS = 2 * 60_000;
 const TIMEOUT_MS = 8_000;
+/** How often the server looks by itself, so that a quiet hour doesn't leave the next visitor waiting. */
+const KEEP_WARM_MS = 30 * 60_000;
 /** A card reads fine without its picture, so a slow one doesn't hold up the list. */
 const PICTURE_TIMEOUT_MS = 3_000;
 /** How long the whole check may take. What hasn't answered by then is left out this time. */
@@ -115,12 +117,13 @@ function remembered(url: string) {
 }
 
 async function smallPicture(url: string, deadline: AbortSignal) {
-	try {
-		const image = await readImage(await anonymousGet(url, "image/*", AbortSignal.any([AbortSignal.timeout(PICTURE_TIMEOUT_MS), deadline])));
+	const limit = AbortSignal.any([AbortSignal.timeout(PICTURE_TIMEOUT_MS), deadline]);
+	const fetched = async () => {
+		const image = await readImage(await anonymousGet(url, "image/*", limit));
 		return image && (await shrink(image));
-	} catch {
-		return null;
-	}
+	};
+	// The limit is for making the copies too, which a busy server can take a while over.
+	return within(limit, fetched()).catch(() => null);
 }
 
 type Loaded = Sidequests & { pictures: Map<string, Buffer> };
@@ -161,6 +164,7 @@ const kept = globalThis as typeof globalThis & {
 		/** The pictures of the list before, which a page that is still open may yet ask for. */
 		before?: Map<string, Buffer>;
 		loading?: Promise<Loaded>;
+		next?: NodeJS.Timeout;
 	};
 };
 const memory = (kept.sidequests ??= {});
@@ -175,6 +179,8 @@ export function listSidequests(): Promise<Sidequests> {
 		})
 		.finally(() => {
 			memory.loading = undefined;
+			clearTimeout(memory.next);
+			memory.next = setTimeout(() => void listSidequests(), KEEP_WARM_MS).unref();
 		}));
 }
 

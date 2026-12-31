@@ -1,4 +1,5 @@
 import EmailButton from "@/components/EmailButton";
+import SiteLink from "@/components/SiteLink";
 import { AVAILABILITY } from "@/lib/contact";
 
 export default function HeroCopy({ className = "" }: { className?: string }) {
@@ -19,9 +20,9 @@ export default function HeroCopy({ className = "" }: { className?: string }) {
 
 			<div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 md:mt-10">
 				<EmailButton />
-				<a href="#projects" className="rounded-sm py-2.5 text-lg underline decoration-neutral-500 underline-offset-4 transition-colors hover:decoration-white">
+				<SiteLink href="/#projects" className="rounded-sm py-2.5 text-lg underline decoration-neutral-500 underline-offset-4 transition-colors hover:decoration-white">
 					See my work
-				</a>
+				</SiteLink>
 			</div>
 			<p className="mt-4 text-neutral-400 md:mt-6">{AVAILABILITY}</p>
 		</div>

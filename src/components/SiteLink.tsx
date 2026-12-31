@@ -49,10 +49,11 @@ export default function SiteLink({ href, onClick, ...props }: Omit<ComponentProp
 		const to = new URL(href, location.href)
 		// This asks for the section, not for wherever the visitor last was in it.
 		if (to.hash) forgetPlace()
-		// The address already says so, and then neither Next nor the browser moves the page.
-		if (to.href === location.href) {
-			if (to.hash) document.getElementById(to.hash.slice(1))?.scrollIntoView()
-			else window.scrollTo({ top: 0 })
+		// Already on that page, neither Next nor the browser moves it if the address stays the same,
+		// or if only its #part goes away.
+		if (to.pathname === location.pathname) {
+			if (!to.hash) window.scrollTo({ top: 0 })
+			else if (to.hash === location.hash) document.getElementById(to.hash.slice(1))?.scrollIntoView()
 		}
 		focusDestination(to)
 	}, [href, onClick])

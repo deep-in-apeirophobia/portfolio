@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import SiteLink from '@/components/SiteLink'
 import type { Project } from '@/types/project'
 import { ListedProject, PinnedPanel } from './ProjectPanel'
 import { projectId } from './projectId'
@@ -466,7 +467,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 				<nav aria-label="Projects" className="mt-6">
 					<ul className="flex flex-wrap gap-x-5 text-stone-300">
 						{projects.map(p => (
-							<li key={p.name}><a href={`#${projectId(p.name)}`} className="block rounded-sm py-2.5 underline decoration-stone-600 underline-offset-4 hover:text-white">{p.name}</a></li>
+							<li key={p.name}><SiteLink href={`/#${projectId(p.name)}`} className="block rounded-sm py-2.5 underline decoration-stone-600 underline-offset-4 hover:text-white">{p.name}</SiteLink></li>
 						))}
 					</ul>
 				</nav>

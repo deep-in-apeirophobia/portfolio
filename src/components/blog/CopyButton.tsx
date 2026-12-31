@@ -23,8 +23,9 @@ export function CopyButton({ text, label = "Copy", className }: { text: string; 
 			}}
 			className={twMerge("rounded-sm px-2 py-0.5 text-stone-400 transition-colors hover:bg-stone-800 hover:text-stone-100", possible ? "" : "invisible", className)}
 		>
-			{/* The button changes its own words, so a screen reader is told how it went. */}
-			<span aria-live="polite">{result || label}</span>
+			{result || label}
+			{/* Said once, and not again when the button gets its own words back. */}
+			<span role="status" className="sr-only">{result}</span>
 		</button>
 	);
 }

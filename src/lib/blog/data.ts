@@ -30,7 +30,15 @@ export type Post = {
 const REVALIDATE_SECONDS = 60;
 
 function toPost(envelope: RecordEnvelope<StandardDocument>): Post {
-	return { uri: envelope.uri, rkey: parseAtUri(envelope.uri).rkey, record: envelope.value };
+	const { value } = envelope;
+	// Any client can write these records, so the optional fields the pages use are dropped when they aren't what they should be.
+	const record = {
+		...value,
+		description: typeof value.description === "string" ? value.description : undefined,
+		updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : undefined,
+		tags: Array.isArray(value.tags) ? value.tags.filter((tag) => typeof tag === "string") : undefined,
+	};
+	return { uri: envelope.uri, rkey: parseAtUri(envelope.uri).rkey, record };
 }
 
 export async function getPublication(): Promise<Publication> {
@@ -95,11 +103,6 @@ export function mediaUrl(cid: string): string {
 
 export function postUrl(post: Pick<Post, "rkey" | "record">): string {
 	return `${BLOG_PATH}/${postSegment(post.rkey, post.record.title)}`;
-}
-
-/** The standard.site canonical URL: publication url + document path. */
-export function canonicalUrl(publication: Publication, post: Post): string {
-	return `${publication.url.replace(/\/$/, "")}${post.record.path ?? `/${post.rkey}`}`;
 }
 
 /** A short date, or "" when the record's date doesn't parse (embedded records come from anyone). */

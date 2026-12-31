@@ -16,6 +16,7 @@ import {
 	postUrl,
 } from "@/lib/blog/data";
 import { postSegment, rkeyFromSegment } from "@/lib/blog/slug";
+import { postSummary } from "@/lib/blog/summary";
 
 export const dynamic = "force-dynamic";
 
@@ -37,14 +38,15 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	if (!post) return {};
 	const { record } = post;
 	const cover = record.coverImage?.ref?.$link;
+	const description = postSummary(record) || undefined;
 	return {
 		title: `${record.title} · ${publication.name}`,
-		description: record.description || undefined,
+		description,
 		alternates: { canonical: `${SITE_URL}${postUrl(post)}` },
 		openGraph: {
 			type: "article",
 			title: record.title,
-			description: record.description || undefined,
+			description,
 			url: `${SITE_URL}${postUrl(post)}`,
 			publishedTime: record.publishedAt,
 			modifiedTime: record.updatedAt,
@@ -68,76 +70,78 @@ export default async function PostPage({ params }: Params) {
 		record.updatedAt && record.updatedAt.slice(0, 10) !== record.publishedAt.slice(0, 10) ? formatDate(record.updatedAt) : "";
 
 	return (
-		<article className="mx-auto w-full max-w-176 px-6 pb-28 pt-36 md:pt-44">
-			{/* standard.site verification: ties this page back to its record. React hoists it into <head>. */}
-			<link rel="site.standard.document" href={post.uri} />
+		<main>
+			<article className="mx-auto w-full max-w-176 px-6 pb-28 pt-36 md:pt-44">
+				{/* standard.site verification: ties this page back to its record. React hoists it into <head>. */}
+				<link rel="site.standard.document" href={post.uri} />
 
-			<Link
-				href={BLOG_PATH}
-				className="text-sm text-stone-400 transition-colors hover:text-stone-100 [font-family:var(--font-space-grotesk)]"
-			>
-				← {publication.name}
-			</Link>
-
-			<header className="mb-12 mt-8">
-				<h1 className="text-balance text-4xl font-bold leading-tight text-stone-50 md:text-5xl md:leading-none [font-family:var(--font-space-grotesk)]">
-					{record.title}
-				</h1>
-				{record.description && (
-					<p className="mt-4 text-xl leading-relaxed text-stone-400 [font-family:var(--font-space-grotesk)]">{record.description}</p>
-				)}
-				<div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-stone-500">
-					<time dateTime={record.publishedAt}>{formatDate(record.publishedAt)}</time>
-					{updated && <span>updated {updated}</span>}
-					{record.tags?.map((tag) => (
-						<Chip key={tag} as="span" className="font-sans">
-							{tag}
-						</Chip>
-					))}
-				</div>
-				{cover && (
-					// eslint-disable-next-line @next/next/no-img-element -- blob served through /blog/media
-					<img src={mediaUrl(cover)} alt="" className="mt-10 w-full rounded-lg" />
-				)}
-			</header>
-
-			<div className="text-lg leading-relaxed [font-family:var(--font-space-grotesk)]">
-				{isLeafletContent(record.content) ? (
-					<LeafletContent content={record.content} />
-				) : record.textContent ? (
-					record.textContent.split(/\n{2,}/).map((para, i) => (
-						<p key={i} className="my-4 whitespace-pre-wrap">
-							{para}
-						</p>
-					))
-				) : (
-					<p className="text-stone-500">This post uses a format the site can&apos;t display yet.</p>
-				)}
-			</div>
-
-			<footer className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-stone-800 pt-8 text-sm [font-family:var(--font-space-grotesk)]">
-				<Link href={BLOG_PATH} className="text-stone-400 transition-colors hover:text-stone-100">
-					← All posts
+				<Link
+					href={BLOG_PATH}
+					className="relative text-sm text-stone-400 after:absolute after:-inset-3 transition-colors hover:text-stone-100 [font-family:var(--font-space-grotesk)]"
+				>
+					← {publication.name}
 				</Link>
-				<div className="flex flex-wrap gap-6">
-					{discussion && (
+
+				<header className="mb-12 mt-8">
+					<h1 className="wrap-anywhere text-balance text-4xl font-bold leading-tight text-stone-50 md:text-5xl md:leading-none [font-family:var(--font-space-grotesk)]">
+						{record.title}
+					</h1>
+					{record.description && (
+						<p className="mt-4 text-xl leading-relaxed text-stone-400 [font-family:var(--font-space-grotesk)]">{record.description}</p>
+					)}
+					<div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-stone-400">
+						<time dateTime={record.publishedAt}>{formatDate(record.publishedAt)}</time>
+						{updated && <span>updated {updated}</span>}
+						{record.tags?.map((tag) => (
+							<Chip key={tag} as="span" className="font-sans">
+								{tag}
+							</Chip>
+						))}
+					</div>
+					{cover && (
+						// eslint-disable-next-line @next/next/no-img-element -- blob served through /blog/media
+						<img src={mediaUrl(cover)} alt="" className="mt-10 w-full rounded-lg" />
+					)}
+				</header>
+
+				<div className="wrap-break-word text-lg leading-relaxed [font-family:var(--font-space-grotesk)]">
+					{isLeafletContent(record.content) ? (
+						<LeafletContent content={record.content} />
+					) : record.textContent ? (
+						record.textContent.split(/\n{2,}/).map((para, i) => (
+							<p key={i} className="my-4 whitespace-pre-wrap">
+								{para}
+							</p>
+						))
+					) : (
+						<p className="text-stone-500">This post uses a format the site can&apos;t display yet.</p>
+					)}
+				</div>
+
+				<footer className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-stone-800 pt-8 text-sm [font-family:var(--font-space-grotesk)]">
+					<Link href={BLOG_PATH} className="relative text-stone-400 after:absolute after:-inset-3 transition-colors hover:text-stone-100">
+						← All posts
+					</Link>
+					<div className="flex flex-wrap gap-6">
+						{discussion && (
+							<a
+								href={discussion}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
+							>
+								Discuss on Bluesky
+							</a>
+						)}
 						<a
-							href={discussion}
-							target="_blank"
-							rel="noopener noreferrer"
+							href={SUBSCRIBE_URL}
 							className="text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
 						>
-							Discuss on Bluesky
+							Subscribe
 						</a>
-					)}
-					<a
-						href={SUBSCRIBE_URL}
-						className="text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
-					>
-						Subscribe
-					</a>
-				</div>
-			</footer>
-		</article>
+					</div>
+				</footer>
+			</article>
+		</main>
 	);
 }

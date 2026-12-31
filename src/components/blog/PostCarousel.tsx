@@ -1,9 +1,10 @@
 "use client"
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FocusEvent } from "react";
+import { useRef, type FocusEvent } from "react";
 import { twMerge } from "tailwind-merge";
 import type { PostPreview } from "@/lib/blog/latest";
+import { useScrollRow } from "../useScrollRow";
 
 type PostCarouselProps = {
 	posts: (PostPreview & { date: string })[],
@@ -21,36 +22,7 @@ const SCROLL_GUTTER = "scroll-px-8 md:scroll-px-20 2xl:scroll-px-[150px]"
  */
 export default function PostCarousel({ posts, allHref }: PostCarouselProps) {
 	const track = useRef<HTMLUListElement>(null)
-	const [{ atStart, atEnd }, setEdges] = useState({ atStart: true, atEnd: true })
-
-	useEffect(() => {
-		const el = track.current
-		if (!el) return
-		const measure = () => {
-			// 2px of slack: zoomed browsers report fractional scroll positions
-			const atStart = el.scrollLeft <= 2
-			const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
-			setEdges(prev => prev.atStart === atStart && prev.atEnd === atEnd ? prev : { atStart, atEnd })
-		}
-		measure()
-		const observer = new ResizeObserver(measure)
-		observer.observe(el)
-		el.addEventListener('scroll', measure, { passive: true })
-		return () => {
-			observer.disconnect()
-			el.removeEventListener('scroll', measure)
-		}
-	}, [posts.length])
-
-	const step = (direction: 1 | -1) => {
-		const el = track.current
-		if (!el) return
-		const stops = snapPositions(el)
-		const left = direction === 1
-			? stops.find(stop => stop > el.scrollLeft + 2)
-			: stops.findLast(stop => stop < el.scrollLeft - 2)
-		if (left !== undefined) el.scrollTo({ left })
-	}
+	const { atStart, atEnd, step } = useScrollRow(track, posts.length)
 
 	// Browsers stop scrolling once any part of a focused link shows, which can leave most of the post off screen.
 	const revealFocused = (event: FocusEvent<HTMLAnchorElement>) => {
@@ -104,14 +76,6 @@ export default function PostCarousel({ posts, allHref }: PostCarouselProps) {
 			</ul>
 		</section>
 	)
-}
-
-/** Where the row can rest: each post against the left gutter, except the last few, which share the far end. */
-function snapPositions(el: HTMLElement): number[] {
-	const gutter = parseFloat(getComputedStyle(el).scrollPaddingLeft)
-	const start = el.getBoundingClientRect().left - el.scrollLeft + gutter
-	const max = el.scrollWidth - el.clientWidth
-	return Array.from(el.children, item => Math.min(item.getBoundingClientRect().left - start, max))
 }
 
 type ArrowButtonProps = { label: string, disabled: boolean, onClick: () => void, path: string }

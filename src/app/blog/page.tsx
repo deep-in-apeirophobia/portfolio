@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Chip from "@/components/chip";
 import { BLOG_PATH, SITE_URL, SUBSCRIBE_URL, formatDate, getPublication, listPosts, postUrl } from "@/lib/blog/data";
+import { pageMetadata } from "@/lib/metadata";
 
 // Rendered per request from cached PDS reads (60s), so builds never depend on the PDS.
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
 	const publication = await getPublication();
-	return {
+	const page = pageMetadata({
 		title: `${publication.name} · Atrin Hojjat`,
 		description: publication.description || "Notes and scratch posts by Atrin Hojjat.",
-		alternates: { canonical: `${SITE_URL}${BLOG_PATH}`, types: { "application/rss+xml": `${SITE_URL}${BLOG_PATH}/rss.xml` } },
-	};
+		path: BLOG_PATH,
+	});
+	return { ...page, alternates: { ...page.alternates, types: { "application/rss+xml": `${SITE_URL}${BLOG_PATH}/rss.xml` } } };
 }
 
 export default async function BlogIndex() {
@@ -28,11 +30,11 @@ export default async function BlogIndex() {
 				<nav className="mt-6 flex gap-6 text-sm [font-family:var(--font-space-grotesk)]">
 					<a
 						href={SUBSCRIBE_URL}
-						className="text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
+						className="relative text-indigo-300 underline decoration-indigo-300/40 after:absolute after:-inset-3 underline-offset-4 hover:text-indigo-200"
 					>
 						Subscribe
 					</a>
-					<a href={`${BLOG_PATH}/rss.xml`} className="text-stone-400 transition-colors hover:text-stone-100">
+					<a href={`${BLOG_PATH}/rss.xml`} className="relative text-stone-400 after:absolute after:-inset-3 transition-colors hover:text-stone-100">
 						RSS
 					</a>
 				</nav>
@@ -46,12 +48,12 @@ export default async function BlogIndex() {
 						<li key={post.uri} className="border-t border-stone-800/80 last:border-b">
 							<Link
 								href={postUrl(post)}
-								className="group grid gap-x-8 gap-y-2 py-7 outline-hidden md:grid-cols-[7.5rem_1fr] focus-visible:bg-stone-900/60"
+								className="group grid gap-x-8 gap-y-2 py-7 md:grid-cols-[7.5rem_1fr] focus-visible:bg-stone-900/60 focus-visible:outline-2 focus-visible:outline-indigo-300"
 							>
-								<time dateTime={post.record.publishedAt} className="pt-1.5 font-mono text-xs tabular-nums text-stone-500">
+								<time dateTime={post.record.publishedAt} className="pt-1.5 font-mono text-xs tabular-nums text-stone-400">
 									{formatDate(post.record.publishedAt)}
 								</time>
-								<div className="min-w-0">
+								<div className="min-w-0 wrap-anywhere">
 									<h2 className="text-2xl font-bold text-stone-100 transition-colors group-hover:text-indigo-200 md:text-3xl">
 										{post.record.title}
 									</h2>

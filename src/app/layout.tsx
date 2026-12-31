@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Atma, Marck_Script, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import Menu from "@/components/Menu";
-import { PostHogProvider } from "@/components/PostHogProvider";
-import LoadingScreenProvider from "@/components/LoadingScreen";
+import KeepPlace from "@/components/KeepPlace";
+import { Analytics } from "@/components/Analytics";
+import { SITE_URL } from "@/lib/blog/data";
+import { DESCRIPTION, HOME_TITLE, pageMetadata } from "@/lib/metadata";
 
 const spaceGrotesk = Space_Grotesk({
 	variable: "--font-space-grotesk",
@@ -13,7 +15,9 @@ const spaceGrotesk = Space_Grotesk({
 const atma = Atma({
 	variable: "--font-atma",
 	subsets: ["latin"],
-	weight: ["300", "400", "500", "700"]
+	weight: "400",
+	// Only a line or two on three of the pages use it, so it doesn't compete with what every page needs.
+	preload: false,
 });
 
 const marckScript = Marck_Script({
@@ -23,8 +27,8 @@ const marckScript = Marck_Script({
 });
 
 export const metadata: Metadata = {
-	title: "Atrin's Portfolio",
-	description: "A showcase of my work as an expert full-stack developer",
+	metadataBase: new URL(SITE_URL),
+	...pageMetadata({ title: HOME_TITLE, description: DESCRIPTION }),
 };
 
 export default function RootLayout({
@@ -37,16 +41,12 @@ export default function RootLayout({
 			<body
 				className={`${marckScript.variable} ${spaceGrotesk.variable} ${atma.variable} antialiased custom-scroll  w-full`}
 			>
-
-				<noscript>
-					<style>{`.page-loader { display: none !important; }`}</style>
-				</noscript>
-				<PostHogProvider>
-					<LoadingScreenProvider>
-						<Menu />
-						{children}
-					</LoadingScreenProvider>
-				</PostHogProvider>
+				<Menu />
+				<div id="content" tabIndex={-1} className="outline-none">
+					{children}
+				</div>
+				<KeepPlace />
+				<Analytics />
 			</body>
 		</html>
 	);

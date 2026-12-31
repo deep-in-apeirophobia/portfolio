@@ -1,8 +1,9 @@
 "use client"
 
 import Image from 'next/image'
-import { useId, useLayoutEffect, useRef, useState, type ReactNode, type UIEvent } from 'react'
+import { memo, useId, useLayoutEffect, useRef, useState, type ReactNode, type UIEvent } from 'react'
 import type { Project, ProjectImage } from '@/types/project'
+import { projectId } from './projectId'
 import { useCrossfade } from './useCrossfade'
 
 /**
@@ -21,9 +22,10 @@ const POSTER_BOX = "aspect-video w-full max-w-[calc((100svh-var(--pad)-21rem)*16
  */
 const SIZES = "(min-width: 2000px) 1105px, (min-width: 900px) 55vw, (min-width: 768px) 45vw, 100vw"
 
-const focus = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300"
+/** For the row of pictures in the plain list. Windows that may become pinned ask for the same size as there. */
+const STRIP_SIZES = "(min-width: 2000px) 1105px, (min-width: 900px) 55vw, (min-width: 768px) 40vw, (min-width: 640px) 44vw, 82vw"
 
-export const projectId = (name: string) => `project-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+const focus = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300"
 
 function linkLabel(link: string) {
 	try {
@@ -40,13 +42,12 @@ function linkLabel(link: string) {
  * screenshot is 4:3) is shown whole, against the left edge where the text
  * under it starts, with the page showing in the space left over.
  */
-function Poster({ image, sizes, eager, className = '', onShape }: { image: ProjectImage, sizes: string, eager?: boolean, className?: string, onShape?: (ratio: number) => void }) {
+function Poster({ image, sizes, className = '', onShape }: { image: ProjectImage, sizes: string, className?: string, onShape?: (ratio: number) => void }) {
 	return (
 		<Image
 			src={image.src}
 			alt={image.alt}
 			fill
-			loading={eager ? 'eager' : 'lazy'}
 			sizes={sizes}
 			onLoad={onShape && (e => onShape(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight))}
 			className={`object-contain object-left ${className}`}
@@ -97,7 +98,7 @@ function Visit({ project: p }: { project: Project }) {
  * Whether the write-up is open and which picture is chosen are kept by the
  * parent, so they survive a switch between this layout and the plain list.
  */
-export function PinnedPanel({ project: p, current, open, onToggle, view, onView }: { project: Project, current: boolean, open: boolean, onToggle: () => void, view: number, onView: (view: number) => void }) {
+export const PinnedPanel = memo(function PinnedPanel({ project: p, current, open, onToggle, view, onView }: { project: Project, current: boolean, open: boolean, onToggle: (name: string) => void, view: number, onView: (name: string, view: number) => void }) {
 	const pictures = useRef<HTMLDivElement>(null)
 	const detailsId = useId()
 	// A gallery picture is only asked for when its project is first shown, so it
@@ -119,10 +120,9 @@ export function PinnedPanel({ project: p, current, open, onToggle, view, onView 
 				<div ref={pictures} className="absolute inset-0 isolate">
 					{views.map((image, i) => (i === 0 || stocked) && (
 						<Poster
-							key={image.src}
+							key={image.src.src}
 							image={i === view ? image : { ...image, alt: '' }}
 							sizes={SIZES}
-							eager={i === 0}
 							onShape={ratio => setShapes(was => was[i] === ratio ? was : { ...was, [i]: ratio })}
 							// Until the cross-fade takes over, only the first picture shows.
 							className={i === 0 ? '' : 'invisible'}
@@ -132,19 +132,20 @@ export function PinnedPanel({ project: p, current, open, onToggle, view, onView 
 			</div>
 
 			<div className="mt-4 space-y-2">
-				<h3 id={`${projectId(p.name)}-title`} className="sr-only">{p.name}</h3>
+				{/* Not a heading: every project's heading is its row in the index, where all of them can be found. */}
+				<p id={`${projectId(p.name)}-title`} className="sr-only">{p.name}</p>
 				<Facts project={p} />
 				<p className="max-w-prose text-base leading-6 text-stone-300 text-pretty xl:text-lg xl:leading-relaxed">{p.summary}</p>
 				{views.length > 1 && (
 					<div role="group" aria-label={`${p.name} pictures`} className="flex flex-wrap gap-x-1 gap-y-1 pt-1">
 						{views.map((image, i) => (
 							<button
-								key={image.src}
+								key={image.src.src}
 								type="button"
 								aria-pressed={i === view}
-								onClick={() => onView(i)}
+								onClick={() => onView(p.name, i)}
 								data-part={`view-${i}`}
-								className={`cursor-pointer rounded-full border border-stone-800 px-3 py-1 pointer-coarse:py-2.5 text-xs text-stone-400 transition-colors duration-200 hover:text-white aria-pressed:border-indigo-300/60 aria-pressed:text-white motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300`}
+								className={`cursor-pointer rounded-full border border-stone-800 px-3 py-1 pointer-coarse:py-2.5 text-xs text-stone-400 transition-colors duration-200 hover:text-white aria-pressed:border-indigo-300/60 aria-pressed:text-white forced-colors:aria-pressed:border-4 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300`}
 							>
 								{image.label}
 							</button>
@@ -156,7 +157,7 @@ export function PinnedPanel({ project: p, current, open, onToggle, view, onView 
 						type="button"
 						aria-expanded={open}
 						aria-controls={detailsId}
-						onClick={onToggle}
+						onClick={() => onToggle(p.name)}
 						data-part="details"
 						className={`group cursor-pointer py-1 pointer-coarse:py-2.5 text-sm text-indigo-300 hover:underline ${focus}`}
 					>
@@ -180,7 +181,7 @@ export function PinnedPanel({ project: p, current, open, onToggle, view, onView 
 			</div>
 		</div>
 	)
-}
+})
 
 /** How long the write-up takes to open or close in the plain list, in ms. */
 const UNFOLD = 280
@@ -311,7 +312,7 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 	return (
 		<article id={projectId(p.name)} data-project={index} aria-labelledby={`${projectId(p.name)}-title`} className="scroll-mt-6 py-8 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start md:gap-x-10">
 			<div className="relative aspect-video w-full">
-				<Poster image={p.poster} sizes={SIZES} eager={index === 0} />
+				<Poster image={p.poster} sizes={SIZES} />
 			</div>
 			<div className="mt-4 space-y-2 md:mt-0">
 				<h3 id={`${projectId(p.name)}-title`} tabIndex={-1} className="text-2xl font-medium tracking-tight outline-none">{p.name}</h3>
@@ -325,11 +326,13 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 			{p.gallery && (
 				<ul ref={strip} onScroll={onStrip} aria-label={`${p.name} pictures`} className="-mx-8 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-8 pb-2 md:col-span-2 md:mx-0 md:px-0">
 					{p.gallery.map((image, i) => (
-						<li key={image.src} data-part={`view-${i + 1}`} tabIndex={-1} className="w-[82%] shrink-0 snap-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300 sm:w-[44%] md:w-[40%] lg:w-[28%]">
+						<li key={image.src.src} className="w-[82%] shrink-0 snap-center sm:w-[44%] md:w-[40%] lg:w-[28%]">
 							<figure>
-								<div className="relative aspect-video w-full">
-									<Poster image={image} sizes={SIZES} />
-								</div>
+								{/* The screens are small here, so the picture opens at its full size, to zoom into. */}
+								<a data-part={`view-${i + 1}`} href={image.src.src} target="_blank" className={`relative block aspect-video w-full ${focus}`}>
+									<Poster image={image} sizes={STRIP_SIZES} />
+									<span className="sr-only"> (opens the full picture in a new tab)</span>
+								</a>
 								<figcaption className="mt-2 text-sm text-stone-400">{image.label}</figcaption>
 							</figure>
 						</li>

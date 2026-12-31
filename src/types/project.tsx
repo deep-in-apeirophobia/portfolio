@@ -1,5 +1,7 @@
+import type { StaticImageData } from 'next/image'
+
 export type ProjectImage = {
-	src: string,
+	src: StaticImageData,
 	alt: string,
 }
 

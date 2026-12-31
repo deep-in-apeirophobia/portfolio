@@ -14,7 +14,7 @@ export default function Projects() {
 				heading={
 					// The same heading row as the services section: the rule runs to the edge of the page.
 					<div className="-mr-8 flex items-center gap-6 md:-mr-20 md:gap-10 2xl:-mr-[150px]">
-						<h2 id="projects-title" className="shrink-0 text-4xl">Projects</h2>
+						<h2 id="projects-title" tabIndex={-1} className="outline-none shrink-0 text-4xl">Projects</h2>
 						<HeadingRule className="h-14 min-w-0 flex-1 md:h-20" />
 					</div>
 				}

@@ -20,7 +20,7 @@ export type Sidequest = {
 	description: string;
 	url: string;
 	updatedAt: string;
-	/** The page's own link-preview picture. Without one, the card shows the live page. */
+	/** The page's own link-preview picture; once checked, the address of the small copies of it, without the width. */
 	image?: string;
 	/** False when the page doesn't let this site show it in a frame. */
 	framable: boolean;
@@ -162,4 +162,19 @@ export function toSidequest(candidate: Candidate, meta: PageMeta, framable = tru
 export function mergeCandidates(sites: Candidate[], shares: Candidate[]): Candidate[] {
 	const taken = new Set(sites.map((s) => s.key));
 	return [...sites, ...shares.filter((s) => !taken.has(s.key))];
+}
+
+/** A listed project and when it was last seen to be public, in ms. */
+export type Seen = { item: Sidequest; at: number };
+
+/**
+ * Which of the projects listed before stay, because this look couldn't say
+ * anything about them: their page gave no answer, or the source that names
+ * them didn't. One that answered, with a login say, is gone at once, and none
+ * stays for longer than `maxAge` after it was last seen.
+ */
+export function stillListed(before: Seen[], look: { answered: Set<string>; silent: Set<string>; sourcesRead: boolean; now: number; maxAge: number }): Seen[] {
+	return before.filter(
+		({ item, at }) => look.now - at < look.maxAge && !look.answered.has(item.url) && (look.silent.has(item.url) || !look.sourcesRead),
+	);
 }

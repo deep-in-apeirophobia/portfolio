@@ -31,6 +31,8 @@ const KEEP_WARM_MS = 30 * 60_000;
 const PICTURE_TIMEOUT_MS = 3_000;
 /** How long the whole check may take. What hasn't answered by then is left out this time. */
 const DEADLINE_MS = 12_000;
+/** The part of it for finding out what there is, so that one silent source leaves time to check what the other one named. */
+const SOURCES_MS = 6_000;
 const MAX_HEAD_CHARS = 256 * 1024;
 
 export type Sidequests = {
@@ -130,11 +132,12 @@ type Loaded = Sidequests & { pictures: Map<string, Buffer> };
 
 async function load(): Promise<Loaded> {
 	const deadline = AbortSignal.timeout(DEADLINE_MS);
+	const sourcesDeadline = AbortSignal.any([AbortSignal.timeout(SOURCES_MS), deadline]);
 	const sources = await Promise.allSettled([
-		anonymousGet(`https://api.github.com/users/${GITHUB_OWNER}/repos?per_page=100&sort=pushed`, "application/vnd.github+json", deadline)
+		anonymousGet(`https://api.github.com/users/${GITHUB_OWNER}/repos?per_page=100&sort=pushed`, "application/vnd.github+json", sourcesDeadline)
 			.then((res) => res.json())
 			.then((repos) => sitesFromRepos(repos as Repo[])),
-		anonymousGet(`${SHARE_ORIGIN}/sitemap.xml`, "application/xml", deadline)
+		anonymousGet(`${SHARE_ORIGIN}/sitemap.xml`, "application/xml", sourcesDeadline)
 			.then((res) => res.text())
 			.then(sharesFromSitemap),
 	]);

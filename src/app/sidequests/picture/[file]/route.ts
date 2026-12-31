@@ -5,6 +5,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
 	const picture = await sidequestPicture((await params).file);
 	if (!picture) return new Response("Not found", { status: 404 });
 	return new Response(new Uint8Array(picture), {
-		headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" },
+		// An hour, like the list: the longest a project can still show after it has gone.
+		headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600" },
 	});
 }

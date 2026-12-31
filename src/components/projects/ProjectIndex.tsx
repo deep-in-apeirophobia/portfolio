@@ -195,6 +195,8 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			settling.current = window.setTimeout(() => {
 				settling.current = 0
 				follow(isPinned.current ? showing.current : reading.current)
+				// The place may have been noted under the old address in the meantime.
+				if (isPinned.current && inside.current) notePlace(showing.current)
 			}, SETTLE)
 		}
 		const onResize = () => {

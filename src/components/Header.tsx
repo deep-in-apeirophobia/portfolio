@@ -22,7 +22,7 @@ export default function Header() {
 	useEffect(() => {
 		let last = window.scrollY
 		const height = () => header.current?.offsetHeight ?? 0
-		const frame = requestAnimationFrame(() => setPlace(firstHeaderPlace(last, height())))
+		const frame = requestAnimationFrame(() => setPlace(was => was === 'top' ? firstHeaderPlace(last, height()) : was))
 		const onScroll = () => {
 			const now = { y: Math.max(0, window.scrollY), last, height: height(), held: !!header.current?.querySelector(':focus-visible, [aria-expanded=true]') }
 			setPlace(was => headerPlace(was, now) ?? was)

@@ -5,7 +5,6 @@ import { useMemo, useRef, } from "react";
 
 import { motion } from 'motion/react'
 import { useFollowPointer } from "@/hooks/useFollowPointer";
-import { useLoadingHold } from "./LoadingScreen";
 
 export default function HeaderBG() {
 	const dimensions = useWindowDimensions();
@@ -15,10 +14,6 @@ export default function HeaderBG() {
 
 	const circleRadius = useMemo(() => Math.min(dimensions.height, dimensions.width) / 5, [dimensions])
 	const { x, y } = useFollowPointer(circleRef, bgRef)
-
-	useLoadingHold(!dimensions.fake)
-
-	// if (dimensions.fake) return <></>
 
 	return (
 		<>
@@ -43,7 +38,10 @@ export default function HeaderBG() {
 					</clipPath>
 				</defs>
 			</svg>
-			<div className="absolute inset-0 overflow-hidden header-bg bg-linear-to-b/srgb from-neutral-700 to-80% md:to-90% to-stone-950" ref={bgRef}>
+			<div // Drawn to the size of the window, which only the browser knows
+				className={`absolute inset-0 overflow-hidden header-bg bg-linear-to-b/srgb from-neutral-700 to-80% md:to-90% to-stone-950 ${dimensions.fake ? 'invisible' : ''}`}
+				ref={bgRef}
+			>
 				<motion.div
 					ref={circleRef}
 					style={{

@@ -8,9 +8,11 @@ import {
 	readPageMeta,
 	sharesFromSitemap,
 	sitesFromRepos,
+	stillListed,
 	toSidequest,
 	type Candidate,
 	type Repo,
+	type Seen,
 	type Sidequest,
 } from "./select";
 import { readImage, shrink, within } from "./pictures";
@@ -37,7 +39,7 @@ const MAX_HEAD_CHARS = 256 * 1024;
 
 export type Sidequests = {
 	items: Sidequest[];
-	/** False when a source couldn't be read, so an empty list may not mean there's nothing. */
+	/** False when something didn't answer, so an empty list may not mean there's nothing. */
 	complete: boolean;
 };
 
@@ -47,6 +49,9 @@ export type Sidequests = {
  * taken down could stay listed. Redirects count as not public: they usually
  * lead to a login.
  */
+/** The address answered, but not with a page anyone can open. Anything else that goes wrong says nothing about the page. */
+class NotPublic extends Error {}
+
 async function anonymousGet(url: string, accept: string, deadline: AbortSignal): Promise<Response> {
 	const get = () =>
 		fetch(url, {
@@ -63,7 +68,7 @@ async function anonymousGet(url: string, accept: string, deadline: AbortSignal):
 	});
 	if (res.status !== 200) {
 		await res.body?.cancel();
-		throw new Error(`${url} answered HTTP ${res.status}`);
+		throw new NotPublic(`${url} answered HTTP ${res.status}`);
 	}
 	return res;
 }
@@ -90,7 +95,7 @@ async function readHead(res: Response): Promise<string> {
 	throw new Error(`${res.url} has no </head> in its first ${MAX_HEAD_CHARS} characters`);
 }
 
-type Checked = { item: Sidequest; pictures: [string, Buffer][] };
+type Checked = { item: Sidequest; pictures: [string, Buffer][]; complete: boolean };
 
 async function check(candidate: Candidate, deadline: AbortSignal): Promise<Checked | null> {
 	const res = await anonymousGet(candidate.url, "text/html", deadline);
@@ -105,10 +110,13 @@ async function check(candidate: Candidate, deadline: AbortSignal): Promise<Check
 	if (!item) return null;
 	// A picture that can't be fetched just now is most likely still there: keep the last copy. Without
 	// one the card shows its thread figure, as a page with a picture of its own isn't meant to be framed.
-	const picture = item.image && ((await smallPicture(item.image, deadline)) ?? remembered(candidate.url));
+	const fetched = item.image ? await smallPicture(item.image, deadline) : null;
+	const picture = item.image && (fetched ?? remembered(candidate.url));
+	// Without its own picture the look isn't complete, and the next one comes sooner.
+	const complete = !item.image || !!fetched;
 	return picture
-		? { item: { ...item, image: `/sidequests/picture/${picture.name}` }, pictures: picture.files }
-		: { item: { ...item, image: undefined, framable: item.framable && !item.image }, pictures: [] };
+		? { item: { ...item, image: `/sidequests/picture/${picture.name}` }, pictures: picture.files, complete }
+		: { item: { ...item, image: undefined, framable: item.framable && !item.image }, pictures: [], complete };
 }
 
 /** The small copies a page had in the last list. */
@@ -128,7 +136,7 @@ async function smallPicture(url: string, deadline: AbortSignal) {
 	return within(limit, fetched()).catch(() => null);
 }
 
-type Loaded = Sidequests & { pictures: Map<string, Buffer> };
+type Loaded = Sidequests & { seen: Seen[]; pictures: Map<string, Buffer> };
 
 async function load(): Promise<Loaded> {
 	const deadline = AbortSignal.timeout(DEADLINE_MS);
@@ -142,18 +150,29 @@ async function load(): Promise<Loaded> {
 			.then(sharesFromSitemap),
 	]);
 	const [sites, shares] = sources.map((s) => (s.status === "fulfilled" ? s.value : []));
-	const checks = await Promise.allSettled(mergeCandidates(sites, shares).map((candidate) => check(candidate, deadline)));
+	const candidates = mergeCandidates(sites, shares);
+	const checks = await Promise.allSettled(candidates.map((candidate) => check(candidate, deadline)));
 
 	for (const result of [...sources, ...checks]) {
 		if (result.status === "rejected") console.warn("[sidequests]", result.reason);
 	}
 	const found = checks.flatMap((c) => (c.status === "fulfilled" && c.value ? [c.value] : []));
+	const now = Date.now();
+	const before = memory.latest?.list;
+	const gaveNoAnswer = (c: PromiseSettledResult<unknown>) => c.status === "rejected" && !(c.reason instanceof NotPublic);
+	const kept = stillListed(before?.seen ?? [], {
+		answered: new Set(candidates.filter((_, i) => !gaveNoAnswer(checks[i])).map(({ url }) => url)),
+		silent: new Set(candidates.filter((_, i) => gaveNoAnswer(checks[i])).map(({ url }) => url)),
+		sourcesRead: sources.every((s) => s.status === "fulfilled"),
+		now,
+		maxAge: MAX_STALE_MS,
+	});
+	const seen = [...found.map(({ item }) => ({ item, at: now })), ...kept].sort((a, b) => b.item.updatedAt.localeCompare(a.item.updatedAt));
 	return {
-		pictures: new Map(found.flatMap(({ pictures }) => pictures)),
-		items: found
-			.map(({ item }) => item)
-			.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-		complete: [...sources, ...checks].every((r) => r.status === "fulfilled"),
+		seen,
+		items: seen.map(({ item }) => item),
+		pictures: new Map([...kept.flatMap(({ item }) => remembered(item.url)?.files ?? []), ...found.flatMap(({ pictures }) => pictures)]),
+		complete: sources.every((s) => s.status === "fulfilled") && !checks.some(gaveNoAnswer) && found.every((f) => f.complete),
 	};
 }
 
@@ -183,7 +202,7 @@ export function listSidequests(): Promise<Sidequests> {
 		.finally(() => {
 			memory.loading = undefined;
 			clearTimeout(memory.next);
-			memory.next = setTimeout(() => void listSidequests(), KEEP_WARM_MS).unref();
+			memory.next = setTimeout(() => void listSidequests(), memory.latest?.list.complete ? KEEP_WARM_MS : RETRY_AGE_MS).unref();
 		}));
 }
 

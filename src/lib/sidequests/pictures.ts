@@ -31,13 +31,26 @@ export async function readImage(res: Response): Promise<Buffer | null> {
 	return Buffer.concat(parts);
 }
 
+/** A copy that is no longer in the list, but that a page still open may yet ask for. */
+export type Retired = { url: string; picture: Buffer; until: number };
+
+/** The retired copies after a new look: the ones it replaced join, and those of pages no longer listed go, as do the old. */
+export function retire(
+	retired: Map<string, Retired>,
+	was: { url: string; files: [string, Buffer][] }[],
+	{ listed, now, maxAge }: { listed: Set<string>; now: number; maxAge: number },
+): Map<string, Retired> {
+	const replaced = was.flatMap(({ url, files }) => files.map(([file, picture]) => [file, { url, picture, until: now + maxAge }] as const));
+	return new Map([...retired, ...replaced].filter(([, { url, until }]) => listed.has(url) && until > now));
+}
+
 /** Small copies of a preview picture, by file name. `name` is what the files have in common, and changes with the picture. */
 export async function shrink(image: Buffer): Promise<{ name: string; files: [string, Buffer][] }> {
 	const name = createHash("sha256").update(image).digest("hex").slice(0, 16);
 	const files = await Promise.all(
 		WIDTHS.map(async (width): Promise<[string, Buffer]> => [
 			`${name}-${width}.webp`,
-			await sharp(image, { limitInputPixels: 25_000_000 }).resize({ width, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer(),
+			await sharp(image, { limitInputPixels: 25_000_000 }).autoOrient().resize({ width, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer(),
 		]),
 	);
 	return { name, files };

@@ -24,8 +24,12 @@ export function reportError(error: unknown) {
 /** Catches what goes wrong before Sentry is there to do it itself. */
 export function watchForEarlyErrors() {
 	if (!sentry) return;
-	const onError = (e: ErrorEvent) => reportError(e.error || e.message);
-	const onRejection = (e: PromiseRejectionEvent) => reportError(e.reason);
+	// Marked as Sentry marks what it catches itself, or these wouldn't count as crashes.
+	const uncaught = (type: string, error: unknown) =>
+		void sentry.then(({ captureException }) =>
+			captureException(error, { mechanism: { type: `auto.browser.global_handlers.${type}`, handled: false } })).catch(() => {});
+	const onError = (e: ErrorEvent) => uncaught("onerror", e.error || e.message);
+	const onRejection = (e: PromiseRejectionEvent) => uncaught("onunhandledrejection", e.reason);
 	const stop = () => {
 		window.removeEventListener("error", onError);
 		window.removeEventListener("unhandledrejection", onRejection);

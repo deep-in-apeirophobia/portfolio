@@ -25,10 +25,13 @@ export default function SidequestsPage() {
 				) : (
 					<Suspense
 						fallback={
-							<Note>
-								Checking what&apos;s live…
-								<noscript> Reload the page in a few seconds to see the list.</noscript>
-							</Note>
+							// As tall as a card, so the footer doesn't jump when the list arrives.
+							<div className="min-h-[30rem]">
+								<Note>
+									Checking what&apos;s live…
+									<noscript> Reload the page in a few seconds to see the list.</noscript>
+								</Note>
+							</div>
 						}
 					>
 						<Checked />

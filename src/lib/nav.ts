@@ -6,3 +6,9 @@ export const PAGES = [
 	{ href: "/about", label: "About" },
 	{ href: "/contact-me", label: "Contact" },
 ];
+
+/** For aria-current: the page itself, or the part of the site it belongs to, as a post does to the blog. */
+export function current(pathname: string, href: string): "page" | "true" | undefined {
+	if (pathname === href) return "page";
+	return pathname.startsWith(`${href}/`) ? "true" : undefined;
+}

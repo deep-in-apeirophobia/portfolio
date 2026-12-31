@@ -42,6 +42,8 @@ export default function SectionLink({ href, onClick, ...props }: Omit<ComponentP
 		if (!id || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
 		// This asks for the section, not for wherever the visitor last was in it.
 		forgetPlace()
+		// The address already says so, and then neither Next nor the browser moves the page.
+		if (location.pathname + location.hash === href) document.getElementById(id)?.scrollIntoView()
 		focusSection(id)
 	}, [href, onClick])
 	return <Link href={href} onClick={follow} {...props} />

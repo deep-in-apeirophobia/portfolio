@@ -36,6 +36,7 @@ export default function SidequestRow({ items }: { items: Sidequest[] }) {
 
 	return (
 		<div>
+			<p id="new-tab" hidden>Opens in a new tab</p>
 			<ul
 				ref={listRef}
 				className="relative flex snap-x snap-mandatory scroll-px-(--gutter) gap-5 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none] motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden"
@@ -47,12 +48,11 @@ export default function SidequestRow({ items }: { items: Sidequest[] }) {
 						className="group relative flex w-[82%] max-w-96 shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-stone-800 bg-stone-900/60 transition-colors hover:border-indigo-500/50 hover:bg-stone-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-indigo-300"
 					>
 						<Preview item={item} first={i === 0} />
-						<div className="flex grow flex-col px-6 pb-6 pt-5">
+						<div className="flex grow flex-col px-[min(1.5rem,6vw)] pb-6 pt-5">
 							<h2 className="text-item text-stone-100 wrap-anywhere transition-colors group-hover:text-indigo-200">
 								{/* The link covers the whole card, so the card shows its focus. */}
-								<a href={item.url} target="_blank" rel="noopener noreferrer" className="outline-none after:absolute after:inset-0">
+								<a href={item.url} target="_blank" rel="noopener noreferrer" aria-describedby="new-tab" className="outline-none after:absolute after:inset-0">
 									{item.name}
-									<span className="sr-only"> (opens in a new tab)</span>
 								</a>
 							</h2>
 							<p className="mt-2 text-stone-400 wrap-anywhere">{item.description}</p>

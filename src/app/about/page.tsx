@@ -5,6 +5,7 @@ import ExternalLink from "@/components/ExternalLink";
 import PageMain from "@/components/PageMain";
 import SectionLink from "@/components/SectionLink";
 import { projectId } from "@/components/projects/projectId";
+import { GITHUB_URL, LINKEDIN_URL } from "@/lib/contact";
 import { pageMetadata } from "@/lib/metadata";
 import { PROJECTS } from "@/lib/projects";
 import photo from "../../../public/profile-small.jpg";
@@ -35,7 +36,7 @@ export default function About() {
 				/>
 			}
 			title="Hi, I'm Atrin!"
-			intro="I'm a full-stack developer. Since 2023 I've been Lead Developer at Logo Diffusion, an AI logo generator with 1.4m+ users. That covers the web app, the backend, payments and hosting."
+			intro="I'm a full-stack developer. Since 2023 I've been Lead Developer at Logo Diffusion, an AI logo generator with 1.4m+ users. I'm responsible for the web app, the backend, payments and hosting."
 		>
 			<div className="mt-8 px-(--gutter)">
 				<div className="max-w-2xl space-y-5 text-lg leading-relaxed text-pretty">
@@ -57,7 +58,7 @@ export default function About() {
 					{WORK.map(({ name, role, years, stack }) => (
 						<li key={name} className="grid gap-x-8 gap-y-1 border-t border-stone-800 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_7rem] md:items-baseline">
 							<h3 className="text-item text-stone-50">
-								<SectionLink href={`/#${projectId(name)}`} className="inline-block rounded-sm py-1.5 transition-colors hover:text-indigo-200">{name}</SectionLink>
+								<SectionLink href={`/#${projectId(name)}`} className="inline-block rounded-sm py-1.5 underline decoration-stone-700 decoration-1 underline-offset-[6px] transition-colors hover:decoration-stone-300">{name}</SectionLink>
 							</h3>
 							<p>
 								{role}
@@ -67,8 +68,10 @@ export default function About() {
 						</li>
 					))}
 				</ul>
-				<p className="mt-6">
-					<SectionLink href="/#projects" className={`${link} inline-block py-2.5`}>See the projects</SectionLink>
+				<p className="mt-6 flex flex-wrap gap-x-7">
+					<SectionLink href="/#projects" className={`${link} py-2.5`}>See the projects</SectionLink>
+					<ExternalLink href={LINKEDIN_URL} className={`${link} py-2.5`}>LinkedIn</ExternalLink>
+					<ExternalLink href={GITHUB_URL} className={`${link} py-2.5`}>GitHub</ExternalLink>
 				</p>
 			</section>
 		</PageMain>

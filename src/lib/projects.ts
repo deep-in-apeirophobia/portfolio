@@ -24,7 +24,7 @@ export const PROJECTS: Project[] = [
 		name: 'Logo Diffusion',
 		caption: 'AI logo generator',
 		summary: 'Turns a few words, a sketch or a photo into a logo you can edit.',
-		highlight: '1.4m+ users. Backend responses cut from over 5\u00a0s to under 200\u00a0ms',
+		highlight: '1.4m+ users, and backend responses cut from over 5\u00a0s to under 200\u00a0ms',
 		role: 'Lead Developer',
 		years: '2023 to now',
 		description: 'I joined in 2023 and lead development across the web app, the backend, payments and hosting. I built its image editor, where people change one part of a logo while the rest stays as it was, and cut the backend\'s response time from over five seconds to under 200 ms.',

@@ -21,12 +21,15 @@ export function notePlace(project: number) {
 	} catch { /* storage is off: nothing to keep */ }
 }
 
+/** Whether `place` is where a visitor, now at `now`, should be put back. A fresh visit asks for its address, not for where the tab was last time. */
+export function restores(place: Place | null, now: { href: string, size: string, y: number, fresh: boolean }): boolean {
+	return !!place && !now.fresh && place.href === now.href && place.size === now.size && now.y > 0
+}
+
 export function placeToRestore(): Place | null {
-	// A new visit to an address asks for that address, wherever this tab was last time.
-	if (fresh) return null
 	try {
 		const place = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Place | null
-		return place && place.href === location.href && place.size === windowSize() && window.scrollY > 0 ? place : null
+		return restores(place, { href: location.href, size: windowSize(), y: window.scrollY, fresh }) ? place : null
 	} catch {
 		return null
 	}

@@ -292,12 +292,15 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 		// visitor's hands. Everything in the frame is on screen once it fills the
 		// window, so that is all the scroll needs to achieve: keep the project that
 		// was showing, and if the frame was already in place, do not move at all.
-		const onFocus = () => {
+		const onFocus = (e: FocusEvent) => {
 			const el = track.current
 			if (!el || jumping.current || Math.abs(window.scrollY - restedAt) <= 1) return
 			if (inside.current) return instant(restedAt)
 			const box = el.getBoundingClientRect()
-			if (box.top <= 1 && box.bottom >= tall() - 1 && showing.current >= 0) {
+			// Coming in from the page above or below, the browser stops as soon as the row
+			// shows, at the edge of the window or under the header. Go all the way in.
+			const arriving = e.target instanceof Element && e.target.matches(':focus-visible')
+			if ((arriving || (box.top <= 1 && box.bottom >= tall() - 1)) && showing.current >= 0) {
 				instant(window.scrollY + box.top + showing.current * tall() * STEP)
 			}
 		}

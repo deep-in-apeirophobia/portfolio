@@ -23,6 +23,9 @@ const POSTER_BOX = "aspect-video w-full max-w-[calc((100svh-var(--pad)-21rem)*16
  */
 const SIZES = "(min-width: 2000px) 1105px, (min-width: 900px) 55vw, (min-width: 768px) 45vw, 100vw"
 
+/** For the row of pictures in the plain list, which are part of the window wide. */
+const STRIP_SIZES = "(min-width: 1024px) 28vw, (min-width: 768px) 40vw, (min-width: 640px) 44vw, 82vw"
+
 const focus = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300"
 
 function linkLabel(link: string) {
@@ -76,7 +79,7 @@ function Visit({ project: p }: { project: Project }) {
 	if (!p.link) return p.linkNote ? <span className="inline-block text-sm text-stone-400 pointer-coarse:py-2.5">{p.linkNote}</span> : null
 	return (
 		<ExternalLink data-part="link" href={p.link} className={`inline-block pointer-coarse:py-2.5 text-sm text-stone-300 underline decoration-stone-600 underline-offset-4 hover:text-white ${focus}`}>
-			{linkLabel(p.link)} <span aria-hidden="true">↗</span>
+			{linkLabel(p.link)}
 		</ExternalLink>
 	)
 }
@@ -310,10 +313,10 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 	return (
 		<article id={projectId(p.name)} data-project={index} aria-labelledby={`${projectId(p.name)}-title`} className="scroll-mt-6 py-8 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start md:gap-x-10">
 			{/* Two pictures, each with its own description. The hidden one is lazy, so it is never downloaded. */}
-			<div className="relative aspect-5/4 w-full md:hidden">
-				<Poster image={p.phonePoster} sizes="100vw" />
+			<div className="relative aspect-5/4 w-full lg:hidden">
+				<Poster image={p.phonePoster} sizes="(min-width: 768px) 45vw, 100vw" />
 			</div>
-			<div className="relative aspect-video w-full max-md:hidden">
+			<div className="relative aspect-video w-full max-lg:hidden">
 				<Poster image={p.poster} sizes={SIZES} />
 			</div>
 			<div className="mt-4 space-y-2 md:mt-0">
@@ -332,7 +335,7 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 							<figure>
 								{/* The screens are small here, so the picture opens at its full size, to zoom into. */}
 								<a data-part={`view-${i + 1}`} href={image.src.src} target="_blank" className={`relative block aspect-video w-full ${focus}`}>
-									<Poster image={image} sizes={SIZES} />
+									<Poster image={image} sizes={STRIP_SIZES} />
 									<span className="sr-only"> (opens the full picture in a new tab)</span>
 								</a>
 								<figcaption className="mt-2 text-sm text-stone-400">{image.label}</figcaption>

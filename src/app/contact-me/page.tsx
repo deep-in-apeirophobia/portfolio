@@ -29,7 +29,7 @@ export default function Contact() {
 			<div className="mt-10 px-(--gutter)">
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
 					<EmailButton className="min-h-14 px-8 text-xl" />
-					<CopyButton text={PRIMARY_EMAIL} label="Copy address" className="min-h-11 px-3 text-base" />
+					<CopyButton text={PRIMARY_EMAIL} label="Copy address" className="min-h-11 px-3 text-base max-sm:-ml-3" />
 				</div>
 				<dl className="mt-16 w-fit max-w-full border-t border-stone-800 pt-6">
 					{ELSEWHERE.map(({ label, href, text }) => (

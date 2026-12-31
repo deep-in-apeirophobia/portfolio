@@ -19,7 +19,7 @@ export type Project = {
 
 	description: string,
 	poster: ProjectImage,
-	/** The same poster redrawn at 5:4 with fewer, larger screens, for windows under 768px. */
+	/** The same poster redrawn at 5:4 with fewer, larger screens, for phones and upright tablets. */
 	phonePoster: ProjectImage,
 	gallery?: (ProjectImage & { label: string })[],
 	stack: string[],

@@ -5,6 +5,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
 	const picture = await sidequestPicture((await params).file);
 	if (!picture) return new Response("Not found", { status: 404 });
 	return new Response(new Uint8Array(picture), {
-		headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=3600" },
+		headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400" },
 	});
 }

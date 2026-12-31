@@ -49,11 +49,14 @@ export default function KeepPlace() {
 			frame = requestAnimationFrame(() => {
 				if (piece?.isConnected && !piece.closest("[data-pinned]")) {
 					const { top, bottom } = piece.getBoundingClientRect()
-					window.scrollBy({ top: (top + bottom) / 2 - window.innerHeight / 2, behavior: "instant" })
+					// The project list has already put the project back where it was. That is enough if the piece still shows.
+					const shows = top >= 0 && bottom <= window.innerHeight
+					if (!shows || !piece.closest("[data-project]")) window.scrollBy({ top: (top + bottom) / 2 - window.innerHeight / 2, behavior: "instant" })
 				}
 				later()
 			})
 		}
+		later()
 		window.addEventListener("scroll", later, { passive: true })
 		window.addEventListener("resize", onResize)
 		return () => {

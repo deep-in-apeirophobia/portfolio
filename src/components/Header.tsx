@@ -5,12 +5,10 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import photo from "../../public/profile-small.jpg"
-import { PAGES } from "@/lib/nav"
+import { current, PAGES } from "@/lib/nav"
+import { firstHeaderPlace, headerPlace, type HeaderPlace } from "./headerPlace"
 import Menu from "./Menu"
 import SectionLink from "./SectionLink"
-
-/** Scrolling less than this in one go doesn't count as a change of direction, in px. */
-const NUDGE = 6
 
 /**
  * Atrin's name and the way around the site. At the top of a page it is part
@@ -18,30 +16,24 @@ const NUDGE = 6
  * and slides in as soon as they scroll back up, or when focus moves into it.
  */
 export default function Header() {
-	const [place, setPlace] = useState<'top' | 'away' | 'back'>('top')
+	const [place, setPlace] = useState<HeaderPlace>('top')
 	const header = useRef<HTMLElement>(null)
 	const pathname = usePathname()
 
 	useEffect(() => {
 		let last = window.scrollY
+		const height = () => header.current?.offsetHeight ?? 0
+		const frame = requestAnimationFrame(() => setPlace(firstHeaderPlace(last, height())))
 		const onScroll = () => {
-			const y = Math.max(0, window.scrollY)
-			if (y <= 0) {
-				last = y
-				return setPlace('top')
-			}
-			// Until it has left the window it scrolls with the page, like anything else on it.
-			const height = header.current?.offsetHeight ?? 0
-			if (Math.abs(y - last) < NUDGE) return
-			const down = y > last
-			last = y
-			if (!down) return setPlace(was => was === 'top' && y <= height ? was : 'back')
-			if (y > height && !header.current?.querySelector(':focus-visible, [aria-expanded=true]')) setPlace('away')
+			const now = { y: Math.max(0, window.scrollY), last, height: height(), held: !!header.current?.querySelector(':focus-visible, [aria-expanded=true]') }
+			setPlace(was => headerPlace(was, now) ?? was)
+			if (headerPlace('top', now)) last = now.y
 		}
-		// A link into the page, or a step back, starts part of the way down.
-		if (last > (header.current?.offsetHeight ?? 0)) requestAnimationFrame(() => setPlace(was => was === 'top' ? 'away' : was))
 		window.addEventListener('scroll', onScroll, { passive: true })
-		return () => window.removeEventListener('scroll', onScroll)
+		return () => {
+			cancelAnimationFrame(frame)
+			window.removeEventListener('scroll', onScroll)
+		}
 	}, [])
 
 	return (
@@ -65,8 +57,8 @@ export default function Header() {
 						<li key={href}>
 							<SectionLink
 								href={href}
-								aria-current={pathname === href ? "page" : undefined}
-								className="block rounded-sm py-2.5 text-stone-300 transition-colors hover:text-white aria-[current=page]:text-indigo-300"
+								aria-current={current(pathname, href)}
+								className="block rounded-sm py-2.5 text-stone-300 transition-colors hover:text-white aria-[current]:text-indigo-300"
 							>
 								{label}
 							</SectionLink>

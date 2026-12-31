@@ -21,7 +21,7 @@ export default function FooterCall() {
 					<p className="text-stone-400">{AVAILABILITY}</p>
 				</div>
 			</div>
-			<Eye className="aspect-square w-40 shrink-0 max-md:order-first md:w-56 lg:w-64" />
+			<Eye className="aspect-square w-[min(10rem,100%)] shrink-0 max-md:order-first md:w-56 lg:w-64" />
 		</div>
 	)
 }

@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { motion, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
+import { cancelFrame, frame } from 'motion'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useReducedMotion, type MotionValue } from 'motion/react'
 import Threads from './Threads'
 import { cornerEnvelope } from './geometry'
 import { usePointerLight } from './usePointerLight'
@@ -33,35 +34,40 @@ type LightProps = {
  * the pointer moves pixels that are already drawn instead of redrawing them.
  */
 function Light({ light, x, y, radius, children }: LightProps) {
-	const mounted = useRef(false)
-	useEffect(() => { mounted.current = true }, [])
-	// Whole device pixels, so the hairlines stay sharp
-	const corner = (centre: number) => {
-		const ratio = mounted.current ? window.devicePixelRatio : 1
-		return Math.round((centre - radius.get() * light.reach) * ratio) / ratio
-	}
-	const left = useTransform(() => corner(x.get()))
-	const top = useTransform(() => corner(y.get()))
-	const boardX = useTransform(left, v => -v)
-	const boardY = useTransform(top, v => -v)
+	const glass = useRef<HTMLDivElement>(null)
+	const board = useRef<SVGSVGElement>(null)
+	useLayoutEffect(() => {
+		const move = () => {
+			// Whole device pixels, so the hairlines stay sharp
+			const corner = (centre: number) => Math.round((centre - radius.get() * light.reach) * window.devicePixelRatio) / window.devicePixelRatio
+			const left = corner(x.get()), top = corner(y.get())
+			if (glass.current) glass.current.style.transform = `translate(${left}px, ${top}px)`
+			if (board.current) board.current.style.transform = `translate(${-left}px, ${-top}px)`
+		}
+		// Both coordinates change in the same frame; move once, when it is time to draw.
+		const soon = () => frame.render(move)
+		move()
+		const stop = [x, y, radius].map(value => value.on('change', soon))
+		return () => {
+			stop.forEach(off => off())
+			cancelFrame(move)
+		}
+	}, [light, x, y, radius])
 
 	// The pointer light's radius is 0.55 of the board's longer side
 	const size = `${2 * 55 * light.reach}cqmax`
 	const fade = FALLOFF.map(([at, opacity]) => `rgb(0 0 0 / ${opacity * light.strength}) ${at * 100}%`)
 
 	return (
-		<motion.div
+		<div
+			ref={glass}
 			className="absolute top-0 left-0 overflow-hidden will-change-transform"
-			style={{ x: left, y: top, width: size, height: size, maskImage: `radial-gradient(closest-side, ${fade.join(', ')})` }}
+			style={{ width: size, height: size, maskImage: `radial-gradient(closest-side, ${fade.join(', ')})` }}
 		>
-			<motion.svg
-				className="absolute top-0 left-0 h-[100cqh] w-[100cqw] max-w-none will-change-transform"
-				style={{ x: boardX, y: boardY }}
-				stroke={light.color}
-			>
+			<svg ref={board} className="absolute top-0 left-0 h-[100cqh] w-[100cqw] max-w-none will-change-transform" stroke={light.color}>
 				{children}
-			</motion.svg>
-		</motion.div>
+			</svg>
+		</div>
 	)
 }
 

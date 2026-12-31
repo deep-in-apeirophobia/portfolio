@@ -99,10 +99,19 @@ async function check(candidate: Candidate, deadline: AbortSignal): Promise<Check
 	}
 	const item = toSidequest(candidate, readPageMeta(await readHead(res)), canFrame(res.headers, SITE_URL));
 	if (!item) return null;
-	const picture = item.image && (await smallPicture(item.image, deadline));
+	// A picture that can't be fetched just now is most likely still there: keep the last copy. Without
+	// one the card shows its thread figure, as a page with a picture of its own isn't meant to be framed.
+	const picture = item.image && ((await smallPicture(item.image, deadline)) ?? remembered(candidate.url));
 	return picture
 		? { item: { ...item, image: `/sidequests/picture/${picture.name}` }, pictures: picture.files }
-		: { item: { ...item, image: undefined }, pictures: [] };
+		: { item: { ...item, image: undefined, framable: item.framable && !item.image }, pictures: [] };
+}
+
+/** The small copies a page had in the last list. */
+function remembered(url: string) {
+	const list = memory.latest?.list;
+	const name = list?.items.find((item) => item.url === url)?.image?.split("/").at(-1);
+	return name ? { name, files: [...list!.pictures].filter(([file]) => file.startsWith(`${name}-`)) } : null;
 }
 
 async function smallPicture(url: string, deadline: AbortSignal) {

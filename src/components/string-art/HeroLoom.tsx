@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react'
-import { motion, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
+import { cancelFrame, frame } from 'motion'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useReducedMotion, type MotionValue } from 'motion/react'
 import Threads from './Threads'
 import { cornerEnvelope } from './geometry'
 import { usePointerLight } from './usePointerLight'
@@ -33,35 +34,40 @@ type LightProps = {
  * the pointer moves pixels that are already drawn instead of redrawing them.
  */
 function Light({ light, x, y, radius, children }: LightProps) {
-	const mounted = useRef(false)
-	useEffect(() => { mounted.current = true }, [])
-	// Whole device pixels, so the hairlines stay sharp
-	const corner = (centre: number) => {
-		const ratio = mounted.current ? window.devicePixelRatio : 1
-		return Math.round((centre - radius.get() * light.reach) * ratio) / ratio
-	}
-	const left = useTransform(() => corner(x.get()))
-	const top = useTransform(() => corner(y.get()))
-	const boardX = useTransform(left, v => -v)
-	const boardY = useTransform(top, v => -v)
+	const glass = useRef<HTMLDivElement>(null)
+	const board = useRef<SVGSVGElement>(null)
+	useLayoutEffect(() => {
+		const move = () => {
+			// Whole device pixels, so the hairlines stay sharp
+			const corner = (centre: number) => Math.round((centre - radius.get() * light.reach) * window.devicePixelRatio) / window.devicePixelRatio
+			const left = corner(x.get()), top = corner(y.get())
+			if (glass.current) glass.current.style.transform = `translate(${left}px, ${top}px)`
+			if (board.current) board.current.style.transform = `translate(${-left}px, ${-top}px)`
+		}
+		// Both coordinates change in the same frame; move once, when it is time to draw.
+		const soon = () => frame.render(move)
+		move()
+		const stop = [x, y, radius].map(value => value.on('change', soon))
+		return () => {
+			stop.forEach(off => off())
+			cancelFrame(move)
+		}
+	}, [light, x, y, radius])
 
 	// The pointer light's radius is 0.55 of the board's longer side
 	const size = `${2 * 55 * light.reach}cqmax`
 	const fade = FALLOFF.map(([at, opacity]) => `rgb(0 0 0 / ${opacity * light.strength}) ${at * 100}%`)
 
 	return (
-		<motion.div
+		<div
+			ref={glass}
 			className="absolute top-0 left-0 overflow-hidden will-change-transform"
-			style={{ x: left, y: top, width: size, height: size, maskImage: `radial-gradient(closest-side, ${fade.join(', ')})` }}
+			style={{ width: size, height: size, maskImage: `radial-gradient(closest-side, ${fade.join(', ')})` }}
 		>
-			<motion.svg
-				className="absolute top-0 left-0 h-[100cqh] w-[100cqw] max-w-none will-change-transform"
-				style={{ x: boardX, y: boardY }}
-				stroke={light.color}
-			>
+			<svg ref={board} className="absolute top-0 left-0 h-[100cqh] w-[100cqw] max-w-none will-change-transform" stroke={light.color}>
 				{children}
-			</motion.svg>
-		</motion.div>
+			</svg>
+		</div>
 	)
 }
 
@@ -70,12 +76,30 @@ function Light({ light, x, y, radius, children }: LightProps) {
  * run the width of the viewport, strung in on load. The threads stay grey
  * except around a point of light that follows the pointer, so the board reads
  * as thread catching light rather than lines on a grid.
+ *
+ * The threads string in from the first paint, without scripts. The light is
+ * nine more copies of them, so it is only added once they are strung, or every
+ * frame of the stringing would draw all ten.
  */
 export default function HeroLoom() {
 	const threadsId = `${useId()}-threads`
 	const boardRef = useRef<HTMLDivElement | null>(null)
 	const reduceMotion = useReducedMotion()
-	const pointer = usePointerLight(boardRef, [0.78, 0.28], !reduceMotion, [0.92, 0.06])
+	const pointer = usePointerLight(boardRef, width => width < 768 ? [0.92, 0.06] : [0.78, 0.28], !reduceMotion)
+	const [lit, setLit] = useState(false)
+	useEffect(() => {
+		let gone = false
+		const light = async () => {
+			// Looked at again afterwards: a turned phone or resized window starts stringing the other board.
+			for (let stringing; (stringing = boardRef.current?.getAnimations({ subtree: true }) ?? []).length;) {
+				await Promise.allSettled(stringing.map(thread => thread.finished))
+				if (gone) return
+			}
+			setLit(true)
+		}
+		void light()
+		return () => { gone = true }
+	}, [])
 
 	const desktop = useMemo(() => [
 		...cornerEnvelope('tr', THREADS, 0.8, 1.3),
@@ -86,26 +110,34 @@ export default function HeroLoom() {
 		...cornerEnvelope('bl', 18, 0.9, 0.42),
 	], [])
 
+	const board = (draw: 'load' | 'none') => (
+		<>
+			<Threads threads={desktop} draw={draw} stagger={0.014} className="hidden md:block" />
+			<Threads threads={mobile} draw={draw} stagger={0.02} className="md:hidden" />
+		</>
+	)
+
 	return (
 		<div ref={boardRef} aria-hidden="true" className="@container-size absolute inset-0 overflow-hidden">
-			<svg className="absolute inset-0 h-full w-full overflow-hidden">
-				<defs>
-					<g id={threadsId} fill="none">
-						<Threads threads={desktop} draw="load" stagger={0.014} className="hidden md:block" />
-						<Threads threads={mobile} draw="load" stagger={0.02} className="md:hidden" />
-					</g>
-				</defs>
-				<use href={`#${threadsId}`} stroke="#a3a3a3" strokeWidth="1" opacity="0.2" />
+			<svg className="absolute inset-0 h-full w-full overflow-hidden" fill="none" stroke="#a3a3a3" strokeWidth="1" opacity="0.2">
+				{board('load')}
 			</svg>
 
-			{[INDIGO, PINK].map(light => (
-				<Light key={light.color} light={light} {...pointer}>
-					{HALO.map(([width, opacity]) => (
-						<use key={width} href={`#${threadsId}`} strokeWidth={width} opacity={opacity} />
+			{lit && (
+				<div data-lit className="absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none starting:opacity-0">
+					<svg className="absolute h-0 w-0">
+						<defs><g id={threadsId} fill="none">{board('none')}</g></defs>
+					</svg>
+					{[INDIGO, PINK].map(light => (
+						<Light key={light.color} light={light} {...pointer}>
+							{HALO.map(([width, opacity]) => (
+								<use key={width} href={`#${threadsId}`} strokeWidth={width} opacity={opacity} />
+							))}
+							<use href={`#${threadsId}`} strokeWidth="1" />
+						</Light>
 					))}
-					<use href={`#${threadsId}`} strokeWidth="1" />
-				</Light>
-			))}
+				</div>
+			)}
 		</div>
 	)
 }

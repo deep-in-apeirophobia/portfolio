@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import HeaderBG from "@/components/HeaderBg";
 import ProfileBadgeAbout from "@/components/ProfileBadgeAbout";
+import { DESCRIPTION, pageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({ title: "About · Atrin Hojjat", description: DESCRIPTION, path: "/about" });
 
 
 export default function About() {
@@ -9,7 +13,7 @@ export default function About() {
 				<HeaderBG />
 
 				<div className="w-full min-h-screen py-36 px-4 md:pt-28 md:pb-12 z-20 flex md:justify-center items-center flex-col gap-12 md:gap-20 ">
-					<ProfileBadgeAbout />
+					<ProfileBadgeAbout as="h1" />
 
 					<p className="text-lg md:text-2xl p-8 rounded-lg  bg-neutral-700/30 bg-clip-padding backdrop-filter backdrop-blur-lg max-w-[90%] md:max-w-[600px] lg:-translate-x-1/4">
 						I&apos;m a creative, passionate developer and love creating

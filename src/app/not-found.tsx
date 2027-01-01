@@ -4,6 +4,8 @@ import ErrorPage from "@/components/errors/ErrorPage";
 export const metadata: Metadata = {
 	title: "Page not found · Atrin Hojjat",
 	description: null,
+	openGraph: null,
+	twitter: null,
 };
 
 export default function NotFound() {

@@ -10,7 +10,7 @@ export default defineConfig({
 	testDir: "e2e",
 	forbidOnly: !!process.env.CI,
 	reporter: "list",
-	// The loading screen gives up waiting after 5 seconds by itself. Leave room for that on a slow runner.
+	// Scripts and pictures can take a while on a slow runner.
 	expect: { timeout: 15_000 },
 	timeout: 60_000,
 	use: {

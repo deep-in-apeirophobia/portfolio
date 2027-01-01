@@ -1,24 +1,21 @@
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-nocheck
-import React, { ElementType } from "react";
+import type { ComponentPropsWithoutRef, ElementType, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
-type BaseProps = {
-	children?: React.ReactNode,
-	className?: string,
-}
-type ChipProp<T extends ElementType> = BaseProps & {
+/** Below 20rem there is only a phone with its text size turned up: long addresses may break there. */
+const LARGE_TEXT = "max-[19.9rem]:wrap-anywhere max-[19.9rem]:max-w-full"
+
+type ChipProps<T extends ElementType> = {
 	as?: T,
-} & Omit<React.ComponentPropsWithoutRef<T>, keyof BaseProps>
+	children?: ReactNode,
+	className?: string,
+} & Omit<ComponentPropsWithoutRef<T>, "as" | "children" | "className">
 
-const Chip = <T extends ElementType>(_props: ChipProp<T>) => {
-	const { as: Tag = 'div', children, className, ...props } = _props
-
+/** A small pill: a tag, or a link when `as` is "a", with room around it for a finger. */
+export default function Chip<T extends ElementType = "div">({ as, children, className, ...props }: ChipProps<T>) {
+	const Tag: ElementType = as ?? "div"
 	return (
-		<Tag className={twMerge("text-xs px-3 py-1 bg-indigo-600/40 text-white inline rounded-full", className)} {...props}>
-			{children}	
+		<Tag className={twMerge("text-xs px-3 py-1 bg-indigo-600/40 text-white inline rounded-full", LARGE_TEXT, as === "a" && "relative after:absolute after:-inset-y-1 after:inset-x-0", className)} {...props}>
+			{children}
 		</Tag>
 	)
 }
-
-export default Chip;

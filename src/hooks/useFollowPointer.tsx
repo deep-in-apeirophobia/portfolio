@@ -1,7 +1,7 @@
 "use client"
 
 import { frame } from "motion"
-import { useMotionValue, useScroll, useSpring } from "motion/react"
+import { useMotionValue, useReducedMotion, useScroll, useSpring } from "motion/react"
 import { RefObject, useEffect } from "react"
 
 const spring = { damping: 30, stiffness: 90, restDelta: 0.001 }
@@ -12,9 +12,10 @@ export function useFollowPointer(ref: RefObject<HTMLDivElement | null>, bgRef: R
 	const x = useSpring(xPoint, spring)
 	const y = useSpring(yPoint, spring)
 	const { scrollY } = useScroll()
+	const still = useReducedMotion()
 
 	useEffect(() => {
-		if (!ref.current) return
+		if (!ref.current || still) return
 
 		const handlePointerMove = ({ clientX, clientY }: MouseEvent) => {
 				const element = ref.current
@@ -37,7 +38,7 @@ export function useFollowPointer(ref: RefObject<HTMLDivElement | null>, bgRef: R
 
 		return () =>
 				window.removeEventListener("pointermove", handlePointerMove)
-	}, [])
+	}, [ref, bgRef, still, xPoint, yPoint, scrollY])
 
 	return { x, y }
 }

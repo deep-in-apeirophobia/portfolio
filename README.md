@@ -16,7 +16,7 @@ My portfolio site, live at **https://atrin.dev**. It is a Next.js app with a blo
 - [`src/lib/blog/markdown.ts`](src/lib/blog/markdown.ts) converts markdown to Leaflet blocks and back. The editor won't open a post that doesn't survive the round trip unchanged.
 - [`src/app/blog/write/posts.ts`](src/app/blog/write/posts.ts) saves. It won't overwrite a post that changed elsewhere, and a retry after a lost reply won't publish it twice.
 
-**[Sidequests](https://atrin.dev/sidequests) lists only what you can open.** Candidates come from my public GitHub repos and the sitemap of my share host. The server then requests each page with no credentials. A redirect, an error or a `noindex` keeps it off the list, and results are reused for at most five minutes.
+**[Sidequests](https://atrin.dev/sidequests) lists only what you can open.** Candidates come from my public GitHub repos and the sitemap of my share host. The server then requests each page with no credentials. A redirect, an error or a `noindex` keeps it off the list. The server looks again every half hour, and a visit more than five minutes after the last look starts a new one behind the scenes.
 
 - [`src/lib/sidequests/select.ts`](src/lib/sidequests/select.ts) holds the rules, and [`data.ts`](src/lib/sidequests/data.ts) does the fetching.
 
@@ -50,7 +50,7 @@ Every environment variable is optional:
 | --- | --- |
 | `NEXT_PUBLIC_POSTHOG_KEY` | Turns on PostHog analytics. Read at build time. |
 | `SENTRY_AUTH_TOKEN` | Lets `pnpm build` upload source maps to Sentry. |
-| `SENTRY_ENVIRONMENT` | Names the environment on Sentry events. Defaults to `NODE_ENV`. |
+| `SENTRY_ENVIRONMENT` | Names the environment on Sentry events. Without it, nothing is sent to Sentry. |
 
 ## Deployment
 

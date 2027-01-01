@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { atma, marckScript, spaceGrotesk } from "./fonts";
 import Menu from "@/components/Menu";
-import { PostHogProvider } from "@/components/PostHogProvider";
-import LoadingScreenProvider from "@/components/LoadingScreen";
+import KeepPlace from "@/components/KeepPlace";
+import { Analytics } from "@/components/Analytics";
+import { SITE_URL } from "@/lib/blog/data";
+import { DESCRIPTION, HOME_TITLE, pageMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = {
-	title: "Atrin's Portfolio",
-	description: "A showcase of my work as an expert full-stack developer",
+	metadataBase: new URL(SITE_URL),
+	...pageMetadata({ title: HOME_TITLE, description: DESCRIPTION }),
 };
 
 export default function RootLayout({
@@ -20,16 +22,12 @@ export default function RootLayout({
 			<body
 				className={`${marckScript.variable} ${spaceGrotesk.variable} ${atma.variable} antialiased custom-scroll  w-full`}
 			>
-
-				<noscript>
-					<style>{`.page-loader { display: none !important; }`}</style>
-				</noscript>
-				<PostHogProvider>
-					<LoadingScreenProvider>
-						<Menu />
-						{children}
-					</LoadingScreenProvider>
-				</PostHogProvider>
+				<Menu />
+				<div id="content" tabIndex={-1} className="outline-none">
+					{children}
+				</div>
+				<KeepPlace />
+				<Analytics />
 			</body>
 		</html>
 	);

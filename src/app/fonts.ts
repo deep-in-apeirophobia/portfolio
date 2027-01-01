@@ -10,7 +10,9 @@ export const spaceGrotesk = Space_Grotesk({
 export const atma = Atma({
 	variable: "--font-atma",
 	subsets: ["latin"],
-	weight: ["300", "400", "500", "700"]
+	weight: "400",
+	// Only a few lines use it, so it doesn't compete with what every page needs.
+	preload: false,
 });
 
 export const marckScript = Marck_Script({

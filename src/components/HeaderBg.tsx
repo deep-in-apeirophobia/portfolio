@@ -5,7 +5,6 @@ import { useMemo, useRef, } from "react";
 
 import { motion } from 'motion/react'
 import { useFollowPointer } from "@/hooks/useFollowPointer";
-import { useLoadingHold } from "./LoadingScreen";
 
 export default function HeaderBG() {
 	const dimensions = useWindowDimensions();
@@ -15,10 +14,6 @@ export default function HeaderBG() {
 
 	const circleRadius = useMemo(() => Math.min(dimensions.height, dimensions.width) / 5, [dimensions])
 	const { x, y } = useFollowPointer(circleRef, bgRef)
-
-	useLoadingHold(!dimensions.fake)
-
-	// if (dimensions.fake) return <></>
 
 	return (
 		<>
@@ -43,7 +38,14 @@ export default function HeaderBG() {
 					</clipPath>
 				</defs>
 			</svg>
-			<div className="absolute inset-0 overflow-hidden header-bg bg-linear-to-b/srgb from-neutral-700 to-80% md:to-90% to-stone-950" ref={bgRef}>
+			{/* Drawn to the size of the window, which only the browser knows. Without scripts the lines for an ordinary one stay. */}
+			<noscript>
+				<style>{`.header-bg { opacity: 1 !important }`}</style>
+			</noscript>
+			<div
+				className={`absolute inset-0 overflow-hidden header-bg bg-linear-to-b/srgb from-neutral-700 to-80% md:to-90% to-stone-950 transition-opacity duration-500 ease-out motion-reduce:transition-none ${dimensions.fake ? 'opacity-0' : ''}`}
+				ref={bgRef}
+			>
 				<motion.div
 					ref={circleRef}
 					style={{
@@ -52,8 +54,9 @@ export default function HeaderBG() {
 						x, y
 					}}
 
+					// A layer of its own, so following the pointer moves the blurred disc instead of drawing it again
 					className="bg-linear-to-r/srgb from-purple-400 via-pink-500 to-red-500 absolute
-										 rounded-full blur-3xl opacity-70"
+										 rounded-full blur-3xl opacity-70 will-change-transform"
 				/>
 			</div>
 		</>

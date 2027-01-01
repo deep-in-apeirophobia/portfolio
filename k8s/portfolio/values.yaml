@@ -1,5 +1,5 @@
 # These are the production values: CI publishes the chart with them and Flux
-# installs it as is. values/staging.yaml overrides them for staging.
+# installs it as is.
 replicaCount: 1
 
 image:
@@ -15,8 +15,8 @@ fullnameOverride: ""
 serviceAccount:
   # Specifies whether a service account should be created
   create: true
-  # Automatically mount a ServiceAccount's API credentials?
-  automount: true
+  # The site never talks to the Kubernetes API, so it gets no credentials for it.
+  automount: false
   # Annotations to add to the service account
   annotations: {}
   # The name of the service account to use.
@@ -26,16 +26,20 @@ serviceAccount:
 podAnnotations: {}
 podLabels: {}
 
-podSecurityContext: {}
-  # fsGroup: 2000
+podSecurityContext:
+  runAsNonRoot: true
+  # The image's `node` user. As a number, because Kubernetes can't tell that a name isn't root.
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
 
-securityContext: {}
-  # capabilities:
-  #   drop:
-  #   - ALL
-  # readOnlyRootFilesystem: true
-  # runAsNonRoot: true
-  # runAsUser: 1000
+# The root filesystem stays writable: the server keeps its page, data and image caches in .next.
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
 
 service:
   type: ClusterIP
@@ -70,21 +74,21 @@ resources:
 # probe, the kubelet kept killing a healthy but slow server.
 startupProbe:
   httpGet:
-    path: /
+    path: /healthz
     port: http
   timeoutSeconds: 5
   periodSeconds: 5
   failureThreshold: 36
 livenessProbe:
   httpGet:
-    path: /
+    path: /healthz
     port: http
   timeoutSeconds: 10
   periodSeconds: 20
   failureThreshold: 6
 readinessProbe:
   httpGet:
-    path: /
+    path: /healthz
     port: http
   timeoutSeconds: 5
 

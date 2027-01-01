@@ -12,6 +12,23 @@ const PUBLICATION_URI = `at://${BLOG_DID}/site.standard.publication/3mbkqdvsaxc2
 const PDS = "https://pds.smoke.example";
 const SIDEQUEST = "https://smoke.atrin.dev/";
 
+const PUBLICATION = {
+	uri: PUBLICATION_URI,
+	cid: "smoke",
+	value: { $type: "site.standard.publication", url: "https://atrin.dev", name: "Smoke test blog" },
+};
+const POST = {
+	uri: `at://${BLOG_DID}/site.standard.document/3mbkqdvsaxc26`,
+	cid: "smoke",
+	value: {
+		$type: "site.standard.document",
+		site: PUBLICATION_URI,
+		title: "Smoke test post",
+		textContent: "A post that only exists in the smoke test.",
+		publishedAt: "2026-01-01T00:00:00.000Z",
+	},
+};
+
 const json = (body) => () => Response.json(body);
 
 /** What each address answers, by origin and path. */
@@ -19,26 +36,11 @@ const ANSWERS = {
 	[`https://plc.directory/${BLOG_DID}`]: json({
 		service: [{ id: "#atproto_pds", type: "AtprotoPersonalDataServer", serviceEndpoint: PDS }],
 	}),
-	[`${PDS}/xrpc/com.atproto.repo.getRecord`]: json({
-		uri: PUBLICATION_URI,
-		cid: "smoke",
-		value: { $type: "site.standard.publication", url: "https://atrin.dev", name: "Smoke test blog" },
-	}),
-	[`${PDS}/xrpc/com.atproto.repo.listRecords`]: json({
-		records: [
-			{
-				uri: `at://${BLOG_DID}/site.standard.document/3mbkqdvsaxc26`,
-				cid: "smoke",
-				value: {
-					$type: "site.standard.document",
-					site: PUBLICATION_URI,
-					title: "Smoke test post",
-					textContent: "A post that only exists in the smoke test.",
-					publishedAt: "2026-01-01T00:00:00.000Z",
-				},
-			},
-		],
-	}),
+	[`${PDS}/xrpc/com.atproto.repo.getRecord`]: ({ searchParams }) => {
+		const record = [PUBLICATION, POST].find(({ uri }) => uri.endsWith(`/${searchParams.get("rkey")}`));
+		return record ? Response.json(record) : Response.json({ error: "RecordNotFound" }, { status: 400 });
+	},
+	[`${PDS}/xrpc/com.atproto.repo.listRecords`]: json({ records: [POST] }),
 	"https://api.github.com/users/deep-in-apeirophobia/repos": json([
 		{
 			name: "smoke",
@@ -60,9 +62,9 @@ const ANSWERS = {
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
-	const { origin, pathname } = new URL(input instanceof Request ? input.url : input);
-	const answer = ANSWERS[origin + pathname];
-	return answer ? answer() : realFetch(input, init);
+	const url = new URL(input instanceof Request ? input.url : input);
+	const answer = ANSWERS[url.origin + url.pathname];
+	return answer ? answer(url) : realFetch(input, init);
 };
 
 // A proxy on this machine would be a way round the check below.

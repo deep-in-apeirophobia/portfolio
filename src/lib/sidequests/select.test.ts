@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canFrame, headOf, mergeCandidates, readPageMeta, sharesFromSitemap, sitesFromRepos, toSidequest, type Repo } from "./select.ts";
+import { canFrame, headOf, mergeCandidates, readPageMeta, sharesFromSitemap, sitesFromRepos, stillListed, toSidequest, type Repo } from "./select.ts";
 
 const repo = (over: Partial<Repo>): Repo => ({
 	name: "thing",
@@ -115,4 +115,15 @@ test("only a picture the page hosts itself is used", () => {
 	assert.equal(image("../other/card.png"), undefined);
 	assert.equal(image("javascript:alert(1)"), undefined);
 	assert.equal(image(), undefined);
+});
+
+test("a project stays when a look says nothing about it, but not for long", () => {
+	const seen = (url: string, at: number) => ({ item: { name: url, description: "", url, updatedAt: "", framable: true }, at });
+	const before = [seen("a", 900), seen("b", 900), seen("c", 900), seen("old", 100)];
+	const look = { answered: new Set(["a"]), silent: new Set(["b", "old"]), sourcesRead: true, now: 1000, maxAge: 500 };
+	const urls = (over = {}) => stillListed(before, { ...look, ...over }).map(({ item }) => item.url);
+	// "a" is listed anew or gone, "b" gave no answer, "c" is no longer named by any source.
+	assert.deepEqual(urls(), ["b"]);
+	// A source that can't be read may still name "c".
+	assert.deepEqual(urls({ sourcesRead: false }), ["b", "c"]);
 });

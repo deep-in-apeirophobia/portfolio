@@ -1,5 +1,5 @@
 import katex from "katex";
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { BLOG_TIMEOUT_MS, getLeafletPages, mediaUrl as blogMediaUrl } from "@/lib/blog/data";
 import type {
 	Block,
@@ -15,15 +15,23 @@ import type {
 	UnorderedListBlock,
 } from "@/lib/blog/types";
 import { BskyPostBlock } from "./BskyPostBlock";
-import { CodeBlock } from "./CodeBlock";
+import { CodeBlock as ServerCodeBlock } from "./CodeBlock";
 import { DrawingBlock } from "./DrawingBlock";
 import { LinkCard } from "./LinkCard";
 import { safeHref } from "./links";
 import { RichText } from "./RichText";
 import { StandardSiteCard } from "./StandardSiteCard";
 
+type Renderers = {
+	/** Turns a blob CID into an image URL. */
+	mediaUrl?: (cid: string) => string;
+	CodeBlock?: ComponentType<{ code: string; language?: string }>;
+	/** The time limit for reading embeds: the one of the page around them. */
+	signal?: AbortSignal;
+};
+
 /** `open` holds the ids of the pages being rendered around this point. */
-type Ctx = { pages: Page[]; mediaUrl: (cid: string) => string; signal: AbortSignal; open: string[] };
+type Ctx = Required<Renderers> & { pages: Page[]; open: string[] };
 
 const ALIGNMENT: Record<string, string> = {
 	textAlignLeft: "text-left",
@@ -41,24 +49,24 @@ function isEmptyText(block: Block): boolean {
 	return block.$type === "pub.leaflet.blocks.text" && !("plaintext" in block && block.plaintext?.trim());
 }
 
+/** Renders a Leaflet document (pub.leaflet.content) from a standard.site record. */
+export async function LeafletContent({ content, signal }: { content: Content; signal: AbortSignal }) {
+	return <LeafletPages pages={await getLeafletPages(content, { signal })} signal={signal} />;
+}
+
 /**
- * Renders a Leaflet document (pub.leaflet.content) from a standard.site record.
- * `mediaUrl` turns a blob CID into an image URL; the editor's preview swaps it
- * to show images that aren't uploaded yet. `signal` is the time limit of the
- * page around it.
+ * Renders a document's pages. The editor's preview calls this in the browser
+ * and swaps the renderers: its images may not be uploaded yet, and only the
+ * server can render the async CodeBlock.
  */
-export async function LeafletContent({
-	content,
+export function LeafletPages({
+	pages,
 	mediaUrl = blogMediaUrl,
+	CodeBlock = ServerCodeBlock,
 	signal = AbortSignal.timeout(BLOG_TIMEOUT_MS),
-}: {
-	content: Content;
-	mediaUrl?: (cid: string) => string;
-	signal?: AbortSignal;
-}) {
-	const pages = await getLeafletPages(content, { signal });
+}: { pages: Page[] } & Renderers) {
 	if (pages.length === 0) return null;
-	const ctx: Ctx = { pages, mediaUrl, signal, open: [] };
+	const ctx: Ctx = { pages, mediaUrl, CodeBlock, signal, open: [] };
 
 	// Canvases embedded inline aren't separate pages to the reader.
 	const embedded = new Set<string>();
@@ -147,7 +155,7 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 			);
 
 		case "pub.leaflet.blocks.code":
-			return <CodeBlock code={b.plaintext ?? ""} language={b.language} />;
+			return <ctx.CodeBlock code={b.plaintext ?? ""} language={b.language} />;
 
 		case "pub.leaflet.blocks.math":
 			return (

@@ -42,7 +42,7 @@ const load = cache(async (segment: string) => {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	const { rkey: segment } = await params;
 	const [post, publication] = await load(segment);
-	if (!post) return {};
+	if (!post) return { title: "Post not found · Atrin Hojjat" };
 	const { record } = post;
 	const cover = record.coverImage?.ref?.$link;
 	return {

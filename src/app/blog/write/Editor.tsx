@@ -4,12 +4,8 @@ import type { ExcalidrawInitialDataState } from "@excalidraw/excalidraw/types";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-// The preview's code blocks render this client component. A server action's
-// result can only use client components the page already bundles.
-import "@/components/blog/CopyButton";
 import { formatDate, mediaUrl, postUrl } from "@/lib/blog/data";
 import { blocksToMarkdown, imageUrls, markdownToBlocks } from "@/lib/blog/markdown";
-import { type PreviewImage, renderPreview } from "./actions";
 import type { Drawing } from "./DrawingDialog";
 import { type DraftImage, draftImage, fitToLimit, resolved } from "./images";
 import {
@@ -205,13 +201,13 @@ export function Editor() {
 		setTab("preview");
 		const request = ++previewRequest.current;
 		setPreview(undefined);
-		const shown: Record<string, PreviewImage> = {};
-		for (const [key, { src, aspectRatio, width }] of images) shown[key] = { src, aspectRatio, ...(width ? { width } : {}) };
 		let node: ReactNode;
 		try {
-			node = await renderPreview(fields.markdown, shown);
+			// The renderer brings Shiki and KaTeX, so it loads with the first preview.
+			const { renderPreview } = await import("./preview");
+			node = await renderPreview(fields.markdown, images);
 		} catch (err) {
-			node = <p className="text-base text-red-300">Preview failed: {errorMessage(err)}</p>;
+			node = <p role="alert" className="text-base text-red-300">Preview failed: {errorMessage(err)}</p>;
 		}
 		if (request === previewRequest.current) setPreview(node);
 	}

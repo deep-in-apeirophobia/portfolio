@@ -148,6 +148,6 @@ export const ALSO_WORKED_ON: OtherWork[] = [
 	},
 	{
 		name: 'Meeting transcription service',
-		description: 'I built the whole frontend, including a synced player that stays as you switch pages, and the Docker Swarm setup. In version 2 of the backend, also mine, chained jobs report live and survive failures.',
+		description: 'I built the frontend, its synced player that stays as you switch pages, and the Docker Swarm setup. In my second backend, chained jobs report live and survive failures.',
 	},
 ]

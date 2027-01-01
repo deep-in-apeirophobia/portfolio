@@ -24,7 +24,7 @@ export default function HeroCopy({ className = "" }: { className?: string }) {
 					See my work
 				</SiteLink>
 			</div>
-			<p className="mt-4 text-neutral-400 md:mt-6">{AVAILABILITY}</p>
+			<p className="mt-4 text-neutral-400 text-balance md:mt-6">{AVAILABILITY}</p>
 		</div>
 	)
 }

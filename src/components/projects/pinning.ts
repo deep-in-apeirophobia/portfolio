@@ -33,8 +33,8 @@ export const MIN_ROW_PX = 58
 /** The height at which the frame's contents start to be centred instead of sitting at the top, in px. */
 export const CENTRE_FROM_PX = 768
 
-/** The least space above the heading, in px: the height of the site's header, which slides in over it when scrolling back up. */
-export const MIN_PAD_PX = 56
+/** The least space above the heading, in px. */
+export const MIN_PAD_PX = 24
 
 const MIN_WIDTH_PX = 900
 const MIN_HEIGHT_PX = 640

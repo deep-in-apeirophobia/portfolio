@@ -19,14 +19,10 @@ export type Project = {
 
 	description: string,
 	poster: ProjectImage,
-	/** The same poster redrawn at 5:4 with fewer, larger screens, for phones and upright tablets. */
-	phonePoster: ProjectImage,
 	gallery?: (ProjectImage & { label: string })[],
 	stack: string[],
 
 	link?: string,
-	/** Shown where the link would be, to say why there isn't one. Only where it's known. */
-	linkNote?: string,
 }
 
 export type OtherWork = {

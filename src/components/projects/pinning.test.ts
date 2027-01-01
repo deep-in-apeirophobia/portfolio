@@ -15,7 +15,7 @@ test('phones, narrow windows and short windows get the plain list', () => {
 
 test('a longer list needs a taller window before it pins', () => {
 	assert.equal(canPin(1280, 700, 10), false)
-	assert.equal(canPin(1280, 820, 10), true)
+	assert.equal(canPin(1280, 800, 10), true)
 })
 
 test('a single project is never pinned', () => {

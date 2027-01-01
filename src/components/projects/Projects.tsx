@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import ExternalLink from '@/components/ExternalLink'
 import HeadingRule from '@/components/string-art/HeadingRule'
-import { ALSO_WORKED_ON, PROJECTS } from '@/lib/projects'
+import { ALSO_WORKED_ON, PROJECTS } from '@/content/projects'
 import ProjectIndex from './ProjectIndex'
 
 /**
@@ -25,7 +25,7 @@ export default function Projects() {
 			{ALSO_WORKED_ON.length > 0 && (
 				<div className="px-(--gutter) pb-12">
 					<h3 className="text-lead text-stone-300">Also worked on</h3>
-					<ul className="mt-4 grid max-w-[112rem] gap-x-10 gap-y-5 border-t border-stone-800 pt-4 md:grid-cols-3">
+					<ul className="mt-4 grid gap-x-10 gap-y-6 border-t border-stone-800 pt-4 md:grid-cols-2 lg:grid-cols-3">
 						{ALSO_WORKED_ON.map(work => (
 							<li key={work.name} className="text-stone-300 text-pretty">
 								{work.link ? (

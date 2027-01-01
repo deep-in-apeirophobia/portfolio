@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
-import SiteLink from '@/components/SiteLink'
 import type { Project } from '@/types/project'
 import { ListedProject, PinnedPanel } from './ProjectPanel'
 import { projectId } from './projectId'
@@ -317,7 +316,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			if (inside.current) return instant(restedAt)
 			const box = el.getBoundingClientRect()
 			// Coming in from the page above or below, the browser stops as soon as the row
-			// shows, at the edge of the window or under the header. Go all the way in.
+			// shows, at the edge of the window. Go all the way in.
 			const arriving = e.target instanceof Element && e.target.matches(':focus-visible')
 			if ((arriving || (box.top <= 1 && box.bottom >= tall() - 1)) && showing.current >= 0) {
 				instant(window.scrollY + box.top + showing.current * tall() * STEP)
@@ -464,13 +463,6 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 		return (
 			<div ref={root} className={`${gutter} py-16 md:py-24`}>
 				{heading}
-				<nav aria-label="Projects" className="mt-6">
-					<ul className="flex flex-wrap gap-x-5 text-stone-300">
-						{projects.map(p => (
-							<li key={p.name}><SiteLink href={`/#${projectId(p.name)}`} className="block rounded-sm py-2.5 underline decoration-stone-600 underline-offset-4 hover:text-white">{p.name}</SiteLink></li>
-						))}
-					</ul>
-				</nav>
 				<div className="mt-6 divide-y divide-stone-800 border-b border-stone-800">
 					{projects.map((p, i) => (
 						<ListedProject key={p.name} project={p} index={i} open={opened.has(p.name)} onToggle={() => toggle(p.name)} view={views[p.name] ?? 0} onView={view => choose(p.name, view)} />
@@ -505,7 +497,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			>
 				<div className="mb-6 shrink-0">{heading}</div>
 
-				<div className="grid min-h-0 w-full max-w-[112rem] flex-1 grid-cols-[minmax(0,4fr)_minmax(0,7fr)] items-start gap-x-8 xl:gap-x-14">
+				<div className="grid min-h-0 w-full flex-1 grid-cols-[minmax(0,4fr)_minmax(0,7fr)] items-start gap-x-8 xl:gap-x-14">
 					<nav aria-label="Projects" className="relative">
 						<ShuttleThreads
 							active={active}

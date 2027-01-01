@@ -19,12 +19,12 @@ const POSTER_BOX = "aspect-video w-full max-w-[calc((100svh-var(--pad)-21rem)*16
  * One `sizes` for a project's pictures in both layouts. The server sends the
  * plain list and a big window then swaps to the pinned layout; with the same
  * `sizes` the browser asks for each picture once. The pinned poster is about
- * 55% of the window wide and never more than 1105px.
+ * 55% of the window wide and never more than 884px.
  */
-const SIZES = "(min-width: 2000px) 1105px, (min-width: 900px) 55vw, (min-width: 768px) 45vw, 100vw"
+const SIZES = "(min-width: 1740px) 884px, (min-width: 900px) 55vw, (min-width: 768px) 45vw, 100vw"
 
 /** For the row of pictures in the plain list. Windows that may become pinned ask for the same size as there. */
-const STRIP_SIZES = "(min-width: 2000px) 1105px, (min-width: 900px) 55vw, (min-width: 768px) 40vw, (min-width: 640px) 44vw, 82vw"
+const STRIP_SIZES = "(min-width: 1740px) 884px, (min-width: 900px) 55vw, (min-width: 768px) 40vw, (min-width: 640px) 44vw, 82vw"
 
 const focus = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300"
 
@@ -76,7 +76,7 @@ function Body({ project: p }: { project: Project }) {
 }
 
 function Visit({ project: p }: { project: Project }) {
-	if (!p.link) return p.linkNote ? <span className="inline-block text-sm text-stone-400 pointer-coarse:py-2.5">{p.linkNote}</span> : null
+	if (!p.link) return null
 	return (
 		<ExternalLink data-part="link" href={p.link} className={`inline-block pointer-coarse:py-2.5 text-sm text-stone-300 underline decoration-stone-600 underline-offset-4 hover:text-white ${focus}`}>
 			{linkLabel(p.link)}
@@ -312,14 +312,11 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 
 	return (
 		<article id={projectId(p.name)} data-project={index} aria-labelledby={`${projectId(p.name)}-title`} className="scroll-mt-6 py-8 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start md:gap-x-10">
-			{/* Two pictures, each with its own description. The hidden one is lazy, so it is never downloaded.
-			    From 900px the index may be pinned, which shows the wide one. */}
-			<div className="relative aspect-5/4 w-full min-[900px]:hidden">
-				<Poster image={p.phonePoster} sizes="(min-width: 768px) 45vw, 100vw" />
-			</div>
-			<div className="relative aspect-video w-full max-[900px]:hidden">
+			{/* The screens are small here, so every picture opens at its full size, to zoom into. */}
+			<a data-part="view-0" href={p.poster.src.src} target="_blank" className={`relative block aspect-video w-full ${focus}`}>
 				<Poster image={p.poster} sizes={SIZES} />
-			</div>
+				<span className="sr-only"> (opens the full picture in a new tab)</span>
+			</a>
 			<div className="mt-4 space-y-2 md:mt-0">
 				<h3 id={`${projectId(p.name)}-title`} tabIndex={-1} className="text-item outline-none">{p.name}</h3>
 				<Facts project={p} />
@@ -334,7 +331,6 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 					{p.gallery.map((image, i) => (
 						<li key={image.src.src} className="w-[82%] shrink-0 snap-center sm:w-[44%] md:w-[40%] lg:w-[28%]">
 							<figure>
-								{/* The screens are small here, so the picture opens at its full size, to zoom into. */}
 								<a data-part={`view-${i + 1}`} href={image.src.src} target="_blank" className={`relative block aspect-video w-full ${focus}`}>
 									<Poster image={image} sizes={STRIP_SIZES} />
 									<span className="sr-only"> (opens the full picture in a new tab)</span>

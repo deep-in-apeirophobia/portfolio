@@ -219,10 +219,12 @@ export function listSidequests(): Promise<Sidequests> {
 export function knownSidequests(): Sidequests | undefined {
 	const { latest } = memory;
 	if (!latest) return undefined;
-	const age = Date.now() - latest.loadedAt;
-	if (age > MAX_STALE_MS) return undefined;
-	if (age > (latest.list.complete ? MAX_AGE_MS : RETRY_AGE_MS)) void listSidequests();
-	return latest.list;
+	const now = Date.now();
+	if (now - latest.loadedAt > (latest.list.complete ? MAX_AGE_MS : RETRY_AGE_MS)) void listSidequests();
+	// A look that got no answer about a project keeps it, so each has an age of its own.
+	const fresh = latest.list.seen.filter((seen) => now - seen.at < MAX_STALE_MS);
+	if (fresh.length === latest.list.seen.length && now - latest.loadedAt < MAX_STALE_MS) return latest.list;
+	return fresh.length > 0 ? { items: fresh.map(({ item }) => item), complete: false } : undefined;
 }
 
 /**
@@ -235,11 +237,12 @@ export async function sidequestPicture(file: string): Promise<{ picture: Buffer;
 	const { latest, retired } = memory;
 	const now = Date.now();
 	const current = latest?.list.pictures.get(file);
+	const seenAt = (shows: (item: Sidequest) => boolean) => Math.max(...(latest?.list.seen ?? []).filter(({ item }) => shows(item)).map(({ at }) => at));
 	if (current) {
 		const name = file.split("-")[0];
-		const at = Math.max(...latest!.list.seen.filter(({ item }) => item.image?.endsWith(`/${name}`)).map((s) => s.at));
-		return { picture: current, maxAge: Math.max(0, Math.floor((at + MAX_STALE_MS - now) / 1000)) };
+		const left = Math.floor((seenAt((item) => !!item.image?.endsWith(`/${name}`)) + MAX_STALE_MS - now) / 1000);
+		return left > 0 ? { picture: current, maxAge: left } : undefined;
 	}
 	const previous = retired?.get(file);
-	return previous && previous.until > now ? { picture: previous.picture, maxAge: 0 } : undefined;
+	return previous && previous.until > now && seenAt((item) => item.url === previous.url) + MAX_STALE_MS > now ? { picture: previous.picture, maxAge: 0 } : undefined;
 }

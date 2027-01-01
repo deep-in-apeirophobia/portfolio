@@ -8,6 +8,11 @@ permissions:
 on:
   pull_request:
     branches: [ "main", "production" ]
+
+# A new push to a pull request makes the build of the previous one useless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
     
 env:
   REGISTRY: ghcr.io

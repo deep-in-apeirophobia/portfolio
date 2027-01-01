@@ -24,6 +24,8 @@ My portfolio site, live at **https://atrin.dev**. It is a Next.js app with a blo
 
 - [`src/components/projects/pinning.ts`](src/components/projects/pinning.ts) is the arithmetic, kept away from the DOM so it can be tested. [`ProjectIndex.tsx`](src/components/projects/ProjectIndex.tsx) uses it.
 
+**The words are in one place.** [`src/content`](src/content) has the text of the pages, the projects and the sidequests' cards. Only the headline is elsewhere, in [`HeroCopy.tsx`](src/components/HeroCopy.tsx), because part of it is set in another font.
+
 **The string art is all straight lines.** The curves are only where the lines cross.
 
 - [`src/components/string-art/geometry.ts`](src/components/string-art/geometry.ts) places the threads.

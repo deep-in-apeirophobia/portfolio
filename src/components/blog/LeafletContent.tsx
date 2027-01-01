@@ -1,6 +1,6 @@
 import katex from "katex";
-import type { CSSProperties, ReactNode } from "react";
-import { getLeafletPages, mediaUrl as blogMediaUrl } from "@/lib/blog/data";
+import type { ComponentType, CSSProperties, ReactNode } from "react";
+import { BLOG_TIMEOUT_MS, getLeafletPages, mediaUrl as blogMediaUrl } from "@/lib/blog/data";
 import type {
 	Block,
 	BlobRef,
@@ -15,15 +15,21 @@ import type {
 	UnorderedListBlock,
 } from "@/lib/blog/types";
 import { BskyPostBlock } from "./BskyPostBlock";
-import { CodeBlock } from "./CodeBlock";
+import { CodeBlock as ServerCodeBlock } from "./CodeBlock";
 import { DrawingBlock } from "./DrawingBlock";
 import { LinkCard } from "./LinkCard";
 import { safeHref } from "./links";
 import { RichText } from "./RichText";
 import { StandardSiteCard } from "./StandardSiteCard";
 
+type Renderers = {
+	/** Turns a blob CID into an image URL. */
+	mediaUrl?: (cid: string) => string;
+	CodeBlock?: ComponentType<{ code: string; language?: string }>;
+};
+
 /** `open` holds the ids of the pages being rendered around this point. */
-type Ctx = { pages: Page[]; mediaUrl: (cid: string) => string; open: string[] };
+type Ctx = Required<Renderers> & { pages: Page[]; signal: AbortSignal; open: string[] };
 
 const ALIGNMENT: Record<string, string> = {
 	textAlignLeft: "text-left",
@@ -41,21 +47,25 @@ function isEmptyText(block: Block): boolean {
 	return block.$type === "pub.leaflet.blocks.text" && !("plaintext" in block && block.plaintext?.trim());
 }
 
+/** Renders a Leaflet document (pub.leaflet.content) from a standard.site record. */
+export async function LeafletContent({ content, signal }: { content: Content; signal: AbortSignal }) {
+	return <LeafletPages pages={await getLeafletPages(content, { signal })} signal={signal} />;
+}
+
 /**
- * Renders a Leaflet document (pub.leaflet.content) from a standard.site record.
- * `mediaUrl` turns a blob CID into an image URL; the editor's preview swaps it
- * to show images that aren't uploaded yet.
+ * Renders a document's pages. The editor's preview calls this in the browser
+ * and swaps the renderers: its images may not be uploaded yet, and only the
+ * server can render the async CodeBlock. `signal` is the time limit of the
+ * page around it.
  */
-export async function LeafletContent({
-	content,
+export function LeafletPages({
+	pages,
 	mediaUrl = blogMediaUrl,
-}: {
-	content: Content;
-	mediaUrl?: (cid: string) => string;
-}) {
-	const pages = await getLeafletPages(content);
+	CodeBlock = ServerCodeBlock,
+	signal = AbortSignal.timeout(BLOG_TIMEOUT_MS),
+}: { pages: Page[]; signal?: AbortSignal } & Renderers) {
 	if (pages.length === 0) return null;
-	const ctx: Ctx = { pages, mediaUrl, open: [] };
+	const ctx: Ctx = { pages, mediaUrl, CodeBlock, signal, open: [] };
 
 	// Canvases embedded inline aren't separate pages to the reader.
 	const embedded = new Set<string>();
@@ -144,7 +154,7 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 			);
 
 		case "pub.leaflet.blocks.code":
-			return <CodeBlock code={b.plaintext ?? ""} language={b.language} />;
+			return <ctx.CodeBlock code={b.plaintext ?? ""} language={b.language} />;
 
 		case "pub.leaflet.blocks.math":
 			return (
@@ -180,7 +190,7 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 			return <WebsiteCard src={b.src} title={b.title} previewImage={b.previewImage} ctx={ctx} />;
 
 		case "pub.leaflet.blocks.bskyPost":
-			return b.postRef?.uri ? <BskyPostBlock uri={b.postRef.uri} /> : null;
+			return b.postRef?.uri ? <BskyPostBlock uri={b.postRef.uri} signal={ctx.signal} /> : null;
 
 		case "pub.leaflet.blocks.iframe": {
 			if (b.html) return <HtmlFrame html={b.html} height={b.height} aspectRatio={b.aspectRatio} />;
@@ -254,7 +264,7 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 
 		case "pub.leaflet.blocks.standardSitePost":
 		case "pub.leaflet.blocks.standardSitePublication":
-			return b.uri ? <StandardSiteCard uri={b.uri} /> : null;
+			return b.uri ? <StandardSiteCard uri={b.uri} signal={ctx.signal} /> : null;
 
 		default:
 			// Polls, sign-up forms, post lists and similar only work inside Leaflet.

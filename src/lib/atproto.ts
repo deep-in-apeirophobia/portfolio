@@ -1,6 +1,8 @@
 // Minimal, unauthenticated AT Protocol reads over plain fetch.
 // Every call goes through Next's data cache, so pages stay fast and a PDS
 // hiccup during background revalidation keeps serving the last good copy.
+// Every call also needs a signal, so that no page can wait forever. Pass the
+// same one to all the reads behind a page: it is one limit for all of them.
 
 export type AtUri = { did: string; collection: string; rkey: string };
 
@@ -9,12 +11,41 @@ export type RecordEnvelope<T> = { uri: string; cid: string; value: T };
 const PLC_DIRECTORY = "https://plc.directory";
 
 export class XrpcError extends Error {
-	constructor(
-		readonly status: number,
-		readonly error: string | undefined,
-		message: string,
-	) {
+	readonly status: number;
+	readonly error: string | undefined;
+
+	constructor(status: number, error: string | undefined, message: string) {
 		super(message);
+		this.status = status;
+		this.error = error;
+	}
+}
+
+/**
+ * Fetches a URL and reads the answer, or rejects when `signal` aborts.
+ *
+ * Handing the signal to fetch isn't enough on its own. Next (checked in 16.5)
+ * drops it when it refreshes a stale copy, and a prerendered page waits for
+ * that refresh. A second read of a URL also waits, without looking at its own
+ * signal, for the first one in the same request to finish. Aborting still
+ * matters: it is what ends that first read, and with it the connection.
+ */
+export async function read<T>(
+	url: URL,
+	init: RequestInit,
+	signal: AbortSignal,
+	parse: (res: Response) => Promise<T>,
+): Promise<T> {
+	signal.throwIfAborted();
+	let onAbort = () => {};
+	const aborted = new Promise<never>((_, reject) => {
+		onAbort = () => reject(signal.reason);
+		signal.addEventListener("abort", onAbort, { once: true });
+	});
+	try {
+		return await Promise.race([fetch(url, { ...init, signal }).then(parse), aborted]);
+	} finally {
+		signal.removeEventListener("abort", onAbort);
 	}
 }
 
@@ -50,7 +81,7 @@ function publicHttpsUrl(raw: string): URL {
 }
 
 /** Looks up the PDS that hosts a DID's repo. Cached for an hour. */
-export async function resolvePds(did: string, signal?: AbortSignal): Promise<string> {
+export async function resolvePds(did: string, signal: AbortSignal): Promise<string> {
 	let url: URL;
 	if (did.startsWith("did:plc:")) {
 		url = new URL(`${PLC_DIRECTORY}/${did}`);
@@ -64,9 +95,10 @@ export async function resolvePds(did: string, signal?: AbortSignal): Promise<str
 		throw new Error(`Unsupported DID method: ${did}`);
 	}
 
-	const res = await fetch(url, { redirect: "error", signal, next: { revalidate: 3600 } });
-	if (!res.ok) throw new Error(`Could not resolve ${did}: HTTP ${res.status}`);
-	const doc = (await res.json()) as DidDocument;
+	const doc = await read(url, { redirect: "error", next: { revalidate: 3600 } }, signal, async (res) => {
+		if (!res.ok) throw new Error(`Could not resolve ${did}: HTTP ${res.status}`);
+		return (await res.json()) as DidDocument;
+	});
 	const pds = doc.service?.find(
 		(s) => s.id.endsWith("#atproto_pds") && s.type === "AtprotoPersonalDataServer",
 	);
@@ -79,25 +111,26 @@ async function xrpc<T>(
 	method: string,
 	params: Record<string, string | undefined>,
 	revalidate: number,
-	signal?: AbortSignal,
+	signal: AbortSignal,
 ): Promise<T> {
 	const url = new URL(`/xrpc/${method}`, service);
 	for (const [key, value] of Object.entries(params)) {
 		if (value !== undefined) url.searchParams.set(key, value);
 	}
-	const res = await fetch(url, { redirect: "error", signal, next: { revalidate } });
-	if (!res.ok) {
-		const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-		throw new XrpcError(res.status, body.error, body.message ?? `${method} failed with HTTP ${res.status}`);
-	}
-	return (await res.json()) as T;
+	return read(url, { redirect: "error", next: { revalidate } }, signal, async (res) => {
+		if (!res.ok) {
+			const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+			throw new XrpcError(res.status, body.error, body.message ?? `${method} failed with HTTP ${res.status}`);
+		}
+		return (await res.json()) as T;
+	});
 }
 
 /** Every record in a collection, following cursors (capped at 1000 records). */
 export async function listRecords<T>(
 	did: string,
 	collection: string,
-	{ revalidate = 60, signal }: { revalidate?: number; signal?: AbortSignal } = {},
+	{ revalidate = 60, signal }: { revalidate?: number; signal: AbortSignal },
 ): Promise<RecordEnvelope<T>[]> {
 	const pds = await resolvePds(did, signal);
 	const records: RecordEnvelope<T>[] = [];
@@ -120,15 +153,16 @@ export async function listRecords<T>(
 /** One record, or null when it doesn't exist. */
 export async function getRecord<T>(
 	uri: AtUri,
-	{ revalidate = 60 }: { revalidate?: number } = {},
+	{ revalidate = 60, signal }: { revalidate?: number; signal: AbortSignal },
 ): Promise<RecordEnvelope<T> | null> {
-	const pds = await resolvePds(uri.did);
+	const pds = await resolvePds(uri.did, signal);
 	try {
 		return await xrpc<RecordEnvelope<T>>(
 			pds,
 			"com.atproto.repo.getRecord",
 			{ repo: uri.did, collection: uri.collection, rkey: uri.rkey },
 			revalidate,
+			signal,
 		);
 	} catch (err) {
 		if (err instanceof XrpcError && (err.error === "RecordNotFound" || err.status === 404)) return null;
@@ -136,12 +170,18 @@ export async function getRecord<T>(
 	}
 }
 
-export async function getBlobUrl(did: string, cid: string): Promise<string> {
-	const pds = await resolvePds(did);
+/** Fetches a blob. A CID names exact bytes, so the cached copy never needs revalidating. */
+export async function getBlob<T>(
+	did: string,
+	cid: string,
+	signal: AbortSignal,
+	parse: (res: Response) => Promise<T>,
+): Promise<T> {
+	const pds = await resolvePds(did, signal);
 	const url = new URL("/xrpc/com.atproto.sync.getBlob", pds);
 	url.searchParams.set("did", did);
 	url.searchParams.set("cid", cid);
-	return url.toString();
+	return read(url, { cache: "force-cache" }, signal, parse);
 }
 
 /** Record keys are TIDs for every collection the blog reads. */

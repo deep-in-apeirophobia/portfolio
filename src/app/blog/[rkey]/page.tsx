@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { cache } from "react";
 import Chip from "@/components/chip";
 import { LeafletContent } from "@/components/blog/LeafletContent";
 import { safeHref } from "@/components/blog/links";
@@ -15,6 +16,7 @@ import {
 	mediaUrl,
 	postUrl,
 } from "@/lib/blog/data";
+import { blogDeadline } from "@/lib/blog/deadline";
 import { postSegment, rkeyFromSegment } from "@/lib/blog/slug";
 import { postSummary } from "@/lib/blog/summary";
 
@@ -32,10 +34,16 @@ function decodeSegment(segment: string): string {
 	}
 }
 
+// Shared by the metadata and the page.
+const load = cache(async (segment: string) => {
+	const signal = await blogDeadline();
+	return Promise.all([getPost(rkeyFromSegment(segment), { signal }), getPublication({ signal })]);
+});
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	const { rkey: segment } = await params;
-	const [post, publication] = await Promise.all([getPost(rkeyFromSegment(segment)), getPublication()]);
-	if (!post) return {};
+	const [post, publication] = await load(segment);
+	if (!post) return { title: "Post not found · Atrin Hojjat", description: null, openGraph: null, twitter: null };
 	const { record } = post;
 	const cover = record.coverImage?.ref?.$link;
 	const description = postSummary(record) || undefined;
@@ -64,7 +72,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function PostPage({ params }: Params) {
 	const { rkey: segment } = await params;
-	const [post, publication] = await Promise.all([getPost(rkeyFromSegment(segment)), getPublication()]);
+	const [post, publication] = await load(segment);
 	if (!post) notFound();
 	// Bare-rkey links and slugs from an old title move to the current URL.
 	if (decodeSegment(segment) !== postSegment(post.rkey, post.record.title)) permanentRedirect(postUrl(post));
@@ -112,7 +120,7 @@ export default async function PostPage({ params }: Params) {
 
 				<div className="wrap-break-word text-lg leading-relaxed [font-family:var(--font-space-grotesk)]">
 					{isLeafletContent(record.content) ? (
-						<LeafletContent content={record.content} />
+						<LeafletContent content={record.content} signal={await blogDeadline()} />
 					) : record.textContent ? (
 						record.textContent.split(/\n{2,}/).map((para, i) => (
 							<p key={i} className="my-4 whitespace-pre-wrap">

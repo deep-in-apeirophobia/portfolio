@@ -59,7 +59,7 @@ export default function SegmentError({ error, retry, title, children, links }: S
 					onClick={tryAgain}
 					aria-disabled={pending}
 					aria-describedby={failedAgain ? noteId : undefined}
-					className={`${primaryAction} aria-disabled:cursor-progress`}
+					className={`${primaryAction} aria-disabled:cursor-progress aria-disabled:bg-indigo-700`}
 				>
 					{pending ? "Trying again…" : "Try again"}
 				</button>

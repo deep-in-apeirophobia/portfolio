@@ -33,8 +33,6 @@ for (const path of ["/", "/about", "/contact-me", "/sidequests", "/blog"]) {
 }
 
 test("the menu opens and goes to a page", async ({ page }) => {
-	// Wider windows show the links themselves.
-	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/");
 	const button = page.getByRole("button", { name: "Menu" });
 	await button.click();
@@ -67,33 +65,11 @@ test("a post opens from the list", async ({ page }) => {
 	await expect(page.getByText("A post that only exists in the smoke test.")).toBeVisible();
 });
 
-test("a link to the projects takes keyboard focus there", async ({ page }) => {
-	await page.goto("/about");
-	const link = page.getByRole("contentinfo").getByRole("link", { name: "Projects" });
-	await link.focus();
-	await page.keyboard.press("Enter");
-	await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeFocused();
-	await page.keyboard.press("Tab");
-	await expect(page.getByRole("navigation", { name: "Projects" }).getByRole("link").first()).toBeFocused();
-});
-
 test("a wrong address says so and leads on", async ({ page }) => {
 	const response = await page.goto("/no-such-page");
 	expect(response?.status()).toBe(404);
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
 	await expect(page.getByRole("main").getByRole("link", { name: "Home" })).toBeVisible();
-});
-
-test("the projects link works again after scrolling away from them", async ({ page }) => {
-	await page.goto("/");
-	const link = page.getByRole("banner").getByRole("link", { name: "Projects" });
-	const heading = page.getByRole("heading", { name: "Projects", exact: true });
-	for (const time of ["first", "second"]) {
-		await link.click();
-		await expect(heading, `after the ${time} click`).toBeInViewport();
-		await page.evaluate(() => window.scrollTo(0, 0));
-		await expect(heading).not.toBeInViewport();
-	}
 });
 
 test("a reload in the pinned projects stays on the same one", async ({ page }) => {
@@ -102,14 +78,21 @@ test("a reload in the pinned projects stays on the same one", async ({ page }) =
 	await row.click();
 	await expect(row).toHaveAttribute("aria-current", "true");
 	const { hash } = new URL(page.url());
-	await page.waitForTimeout(600); // The place is noted a moment after scrolling stops.
+	// The place is noted a moment after scrolling stops.
+	let y = -1;
+	await expect.poll(async () => {
+		const noted = await page.evaluate(() => JSON.parse(sessionStorage.getItem("projects-place") ?? "{}"));
+		const resting = noted.project === 3 && noted.y === y;
+		y = noted.y;
+		return resting;
+	}, { intervals: [300] }).toBe(true);
 	await page.reload();
 	await expect(row).toHaveAttribute("aria-current", "true");
 	await expect(page.locator('article[data-project="3"]')).toBeVisible();
 	expect(new URL(page.url()).hash).toBe(hash);
 });
 
-test("a turned phone keeps the project, its address and the header in reach", async ({ page }) => {
+test("a turned phone keeps the project and its address", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/#project-nightsky");
 	const project = page.locator("#project-nightsky");
@@ -121,24 +104,37 @@ test("a turned phone keeps the project, its address and the header in reach", as
 		await expect(project).toBeInViewport();
 		expect(new URL(page.url()).hash).toBe("#project-nightsky");
 	}
-	const name = page.getByRole("banner").getByRole("link", { name: "Atrin Hojjat, home" });
-	await expect(name).not.toBeInViewport();
-	await page.evaluate(() => window.scrollBy(0, -160));
-	await expect(name).toBeInViewport();
 });
 
-test("a footer link starts the visitor at the top of its page", async ({ page }) => {
+test("a menu link starts the visitor at the top of its page", async ({ page }) => {
 	await page.goto("/");
-	const about = page.getByRole("contentinfo").getByRole("link", { name: "About" });
-	await about.focus();
+	await page.getByRole("button", { name: "Menu" }).click();
+	await page.getByRole("banner").getByRole("link", { name: "About", exact: true }).focus();
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL("/about");
 	await expect(page.locator("#content")).toBeFocused();
 	await page.keyboard.press("Tab");
 	await expect(page.getByRole("main").getByRole("link").first()).toBeFocused();
+});
 
-	// The same link again, now that it leads to the page it is on.
-	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-	await about.click();
-	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+test("See my work goes to the projects, and again after scrolling away", async ({ page }) => {
+	await page.goto("/");
+	const link = page.getByRole("link", { name: "See my work" });
+	const heading = page.getByRole("heading", { name: "Projects", exact: true });
+	for (const time of ["first", "second"]) {
+		await link.press("Enter");
+		await expect(heading, `after the ${time} press`).toBeInViewport();
+		await expect(heading).toBeFocused();
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await expect(heading).not.toBeInViewport();
+	}
+});
+
+test("every page ends with a way to write", async ({ page }) => {
+	for (const path of ["/", "/about", "/contact-me", "/sidequests", "/blog", "/no-such-page"]) {
+		await page.goto(path);
+		const end = page.getByRole("contentinfo");
+		await expect(end.getByRole("link", { name: "Email me" })).toBeVisible();
+		await expect(end.getByRole("link", { name: "Bluesky" })).toHaveAttribute("href", "https://bsky.app/profile/atrin.dev");
+	}
 });

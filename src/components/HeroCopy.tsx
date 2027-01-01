@@ -1,6 +1,6 @@
 import EmailButton from "@/components/EmailButton";
 import SiteLink from "@/components/SiteLink";
-import { AVAILABILITY } from "@/lib/contact";
+import { AVAILABILITY, HOME } from "@/content/site";
 
 export default function HeroCopy({ className = "" }: { className?: string }) {
 	return (
@@ -15,7 +15,7 @@ export default function HeroCopy({ className = "" }: { className?: string }) {
 			</h1>
 
 			<p className="mt-6 max-w-2xl text-lead text-neutral-300 text-pretty md:mt-8">
-				Hi, I&apos;m Atrin Hojjat, a full-stack developer. I take products from the first commit to production, then keep them fast and stable as they grow. I&apos;m Lead Developer at Logo Diffusion, an AI logo generator with 1.4m+ users.
+				{HOME.intro}
 			</p>
 
 			<div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 md:mt-10">

@@ -1,28 +1,6 @@
-import Figure, { type FigureKind } from '@/components/string-art/Figure'
+import Figure from '@/components/string-art/Figure'
 import HeadingRule from '@/components/string-art/HeadingRule'
-
-const SERVICES: { name: string, description: string, figure: FigureKind }[] = [
-	{
-		name: 'Scale & operate',
-		description: 'Docker, Kubernetes, CI/CD, and monitoring with Grafana, Prometheus and ELK, so your app stays up when the traffic shows up.',
-		figure: 'eye',
-	},
-	{
-		name: 'Performance work',
-		description: "Finding what's slow and fixing it: profiling, optimization, and lower-level rewrites where they pay off.",
-		figure: 'parabola',
-	},
-	{
-		name: 'Build from scratch',
-		description: 'New web apps end to end: React and Next.js frontends, Django, FastAPI or Go backends, payments, and real-time chat and video.',
-		figure: 'cardioid',
-	},
-	{
-		name: 'Frontend polish',
-		description: 'Interfaces with the detail and motion that make people want to keep using your product.',
-		figure: 'twist',
-	},
-]
+import { SERVICES } from '@/content/site'
 
 /**
  * What Atrin can be hired for, one row per service with a strung figure at the
@@ -35,7 +13,7 @@ export default function Services() {
 				<h2 id="services-title" className="shrink-0 text-section">What I do</h2>
 				<HeadingRule className="h-14 min-w-0 flex-1 md:h-20" />
 			</div>
-			<ul className="mt-10 mr-(--gutter) max-w-[112rem]">
+			<ul className="mt-10 mr-(--gutter)">
 				{SERVICES.map(({ name, description, figure }) => (
 					<li key={name} className="grid grid-cols-[minmax(0,1fr)_min(4rem,20vw)] items-center gap-x-[min(1.5rem,5vw)] gap-y-4 border-t border-neutral-800 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)_auto] md:gap-x-8 md:py-8 lg:gap-x-12">
 						<h3 className="text-item wrap-break-word">{name}</h3>

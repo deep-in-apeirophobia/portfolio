@@ -7,7 +7,7 @@ import ArrowButton from '@/components/ArrowButton'
 import { useScrollRow } from '@/components/useScrollRow'
 import Threads from '@/components/string-art/Threads'
 import { cornerEnvelope } from '@/components/string-art/geometry'
-import { EXTRAS } from '@/lib/sidequests/extras'
+import { SIDEQUEST_CARDS } from '@/content/sidequests'
 import type { Sidequest } from '@/lib/sidequests/select'
 
 /** How wide a card's picture is. */
@@ -52,12 +52,11 @@ export default function SidequestRow({ items }: { items: Sidequest[] }) {
 							<h2 className="text-item text-stone-100 wrap-anywhere transition-colors group-hover:text-indigo-200">
 								{/* The link covers the whole card, so the card shows its focus. */}
 								<a href={item.url} target="_blank" rel="noopener noreferrer" aria-describedby="new-tab" className="outline-none after:absolute after:inset-0">
-									{item.name}
+									{SIDEQUEST_CARDS[item.url]?.name ?? item.name}
 								</a>
 							</h2>
-							<p className="mt-2 text-stone-400 wrap-anywhere">{item.description}</p>
+							<p className="mt-2 text-stone-400 wrap-anywhere">{SIDEQUEST_CARDS[item.url]?.description ?? item.description}</p>
 							<p className="mt-auto pt-6 text-sm text-stone-400 wrap-anywhere">
-								{EXTRAS[item.url]?.note && <span className="mb-1 block text-indigo-200">{EXTRAS[item.url]?.note}</span>}
 								{new URL(item.url).hostname}<span aria-hidden="true">&nbsp;↗</span>
 							</p>
 						</div>
@@ -76,14 +75,14 @@ export default function SidequestRow({ items }: { items: Sidequest[] }) {
 }
 
 /**
- * The page's own preview picture, or one kept in this repo, or else the page
- * itself at a quarter of its size. The live page can run scripts but can't be clicked or focused, open
+ * The picture kept in this repo, or the page's own preview picture, or else the
+ * page itself at a quarter of its size. The live page can run scripts but can't be clicked or focused, open
  * windows, or navigate this one. It isn't loaded until the card scrolls into
  * view. The string figure shows until either loads, and stays when the page
  * has no picture and can't be framed.
  */
 function Preview({ item, first }: { item: Sidequest, first: boolean }) {
-	const picture = EXTRAS[item.url]?.picture
+	const picture = SIDEQUEST_CARDS[item.url]?.picture
 	// The first picture is the largest thing on the screen, so it isn't left for later.
 	const loading = first ? 'eager' : 'lazy'
 	const ref = useRef<HTMLDivElement | null>(null)
@@ -93,7 +92,9 @@ function Preview({ item, first }: { item: Sidequest, first: boolean }) {
 			<svg className="absolute inset-0 h-full w-full stroke-indigo-400/45">
 				<Threads threads={figureFor(item.name)} draw="view" />
 			</svg>
-			{item.image ? (
+			{picture ? (
+				<Image src={picture} alt="" fill loading={loading} sizes={SIZES} className="object-cover" />
+			) : item.image ? (
 				// Served from the list itself, so it goes away when the project does; next/image would keep a copy.
 				// eslint-disable-next-line @next/next/no-img-element
 				<img
@@ -105,8 +106,6 @@ function Preview({ item, first }: { item: Sidequest, first: boolean }) {
 					fetchPriority={first ? 'high' : undefined}
 					className="absolute inset-0 h-full w-full object-cover"
 				/>
-			) : picture ? (
-				<Image src={picture} alt="" fill loading={loading} sizes={SIZES} className="object-cover" />
 			) : seen && item.framable && (
 				<iframe
 					src={item.url}

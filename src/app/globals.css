@@ -4,12 +4,13 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  /* Two families. Space Grotesk sets everything; Marck Script is Atrin's handwriting, kept
-     for the name and the accent phrase in the headline. */
+  /* Space Grotesk sets everything. Marck Script is Atrin's handwriting: the phrase in the
+     headline and the titles of the blog and the error pages. Atma is for the line under those. */
   --font-sans:
     var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
     'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --font-script: var(--font-marck-script), 'Marck Script Fallback', cursive;
+  --font-casual: var(--font-atma), ui-sans-serif, system-ui, sans-serif;
 
   /* The type scale: page title, section title, item title, lead text. Body text is
      text-base and small print is text-sm. The vw limits only matter to visitors with
@@ -86,11 +87,11 @@
     cursor: pointer;
   }
 
-  /* Room for the header, which may slide in when Shift+Tab scrolls the page back up. */
+  /* Room for the focus ring when tabbing scrolls the page. */
   a,
   button,
   summary {
-    scroll-margin-block: 5rem 1rem;
+    scroll-margin-block: 1.5rem 1rem;
   }
 
   /* One focus ring for the whole site. Being an outline, it also shows in forced-colors mode. */
@@ -131,7 +132,8 @@
 
 @media (min-width: 96rem) {
   :root {
-    --gutter: 9.375rem;
+    /* From about 1740px the page is one column of 90rem in the middle of the window. */
+    --gutter: max(9.375rem, (100vw - 90rem) / 2);
   }
 }
 
@@ -193,6 +195,10 @@ html {
   border-radius: 999px;
   background-color: #171717;
   cursor: default;
+}
+
+.footer-graphic {
+  clip-path: url(#footergraphicmask);
 }
 
 /* String art. Threads are drawn in the HTML the server sends, so they show without

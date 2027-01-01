@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { cornerEnvelope } from "@/components/string-art/geometry";
 import { reportError } from "@/lib/reportError";
-import { spaceGrotesk } from "./fonts";
+import { atma, marckScript, spaceGrotesk } from "./fonts";
 
 const THREADS = cornerEnvelope("br", 26);
 
@@ -11,16 +11,16 @@ const THREADS = cornerEnvelope("br", 26);
 // failed. If the fonts don't load either, it falls back to system ones.
 const CSS = `
 	html { color-scheme: dark; background: #0c0a09; }
-	body { margin: 0; background: #0c0a09; color: #d6d3d1; font: 400 1.25rem/1.4 ${spaceGrotesk.style.fontFamily}, ui-sans-serif, system-ui, sans-serif; }
-	main { position: relative; box-sizing: border-box; min-height: 100vh; min-height: 100svh; overflow: hidden; padding: 9rem 2rem 7rem; }
+	body { margin: 0; background: #0c0a09; color: #a8a29e; font: 400 1.25rem/1.4 ${spaceGrotesk.style.fontFamily}, ui-sans-serif, system-ui, sans-serif; }
+	main { position: relative; box-sizing: border-box; min-height: 100vh; min-height: 100svh; overflow: hidden; padding: 9rem 1.5rem 7rem; }
 	svg { position: absolute; right: 0; bottom: 0; width: 85%; height: 45%; }
 	line { stroke: #a5b4fc; stroke-opacity: 0.25; }
 	h1, p, div { position: relative; }
-	h1 { margin: 0; color: #fafaf9; font: inherit; font-weight: 500; font-size: 2.5rem; line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
-	p { margin: 1.25rem 0 0; max-width: 36rem; text-wrap: pretty; }
+	h1 { margin: 0; color: #fafaf9; font: 400 3.75rem/1 ${marckScript.style.fontFamily}, ui-serif, Georgia, serif; text-wrap: balance; }
+	p { margin: 1.25rem 0 0; max-width: 36rem; font-family: ${atma.style.fontFamily}, ui-sans-serif, system-ui, sans-serif; text-wrap: pretty; }
 	div { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: 2.5rem; font-size: 1.125rem; }
 	button { min-height: 3rem; padding: 0 1.5rem; border: 0; border-radius: 999px; background: #4f46e5; color: #fff; font: inherit; font-weight: 500; cursor: pointer; }
-	button:hover { background: #4338ca; }
+	button:hover { background: #6366f1; }
 	a { padding: 0.5rem 0; border-radius: 0.125rem; color: #a5b4fc; text-decoration: underline rgb(165 180 252 / 0.4); text-underline-offset: 4px; }
 	a:hover { color: #c7d2fe; }
 	:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 4px; }

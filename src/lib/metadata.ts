@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/blog/data";
 
-export const HOME_TITLE = "Atrin Hojjat, full-stack developer";
-export const HOME_DESCRIPTION =
-	"Atrin Hojjat takes products from the first commit to production and keeps them fast. Lead Developer at Logo Diffusion, an AI logo generator with 1.4m+ users.";
-
 export const SHARE_IMAGE = {
 	url: `${SITE_URL}/share.jpg`,
 	width: 1200,

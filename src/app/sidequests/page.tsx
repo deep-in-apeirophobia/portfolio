@@ -2,23 +2,20 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import PageMain from "@/components/PageMain";
 import SidequestRow from "@/components/sidequests/SidequestRow";
+import { SIDEQUESTS } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
 import { knownSidequests, listSidequests, type Sidequests } from "@/lib/sidequests/data";
 
 // The list depends on what is reachable now, so it's never built ahead of time.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = pageMetadata({
-	title: "Sidequests · Atrin Hojjat",
-	description: "Small things Atrin Hojjat builds on the side, all live and open to try.",
-	path: "/sidequests",
-});
+export const metadata: Metadata = pageMetadata({ title: SIDEQUESTS.title, description: SIDEQUESTS.description, path: "/sidequests" });
 
 export default function SidequestsPage() {
 	// A streamed list needs scripts to move into place, so it's only streamed when there is something to wait for.
 	const known = knownSidequests();
 	return (
-		<PageMain title="Sidequests" intro={<p>Small things I build on the side. If it&apos;s here, it&apos;s live and you can open it.</p>}>
+		<PageMain title={SIDEQUESTS.heading} intro={SIDEQUESTS.intro}>
 			<div className="mt-12 md:mt-16">
 				{known ? (
 					<List items={known.items} complete={known.complete} />

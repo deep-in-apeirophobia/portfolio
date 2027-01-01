@@ -5,8 +5,9 @@ import Services from "@/components/Services";
 import HeroLoom from "@/components/string-art/HeroLoom";
 import LatestPosts from "@/components/blog/LatestPosts";
 import { SITE_URL } from "@/lib/blog/data";
-import { GITHUB_URL, LINKEDIN_URL } from "@/lib/contact";
-import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "@/lib/metadata";
+import { HOME } from "@/content/site";
+import { BLUESKY_URL, GITHUB_URL, LINKEDIN_URL } from "@/lib/contact";
+import { pageMetadata } from "@/lib/metadata";
 
 // The latest posts are the only thing here that changes. Said outright because a failed
 // blog read can leave the page with no refresh time, or an hour-long one.
@@ -19,10 +20,10 @@ const PERSON = {
 	name: "Atrin Hojjat",
 	jobTitle: "Full-stack developer",
 	url: SITE_URL,
-	sameAs: [GITHUB_URL, LINKEDIN_URL],
+	sameAs: [GITHUB_URL, LINKEDIN_URL, BLUESKY_URL],
 };
 
-export const metadata: Metadata = pageMetadata({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/" });
+export const metadata: Metadata = pageMetadata({ ...HOME, path: "/" });
 
 export default function Home() {
 	return (

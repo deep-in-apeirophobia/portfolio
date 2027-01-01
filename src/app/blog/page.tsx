@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cache } from "react";
 import Chip from "@/components/chip";
 import { BLOG_PATH, SITE_URL, SUBSCRIBE_URL, formatDate, getPublication, listPosts, postUrl } from "@/lib/blog/data";
+import { blogDeadline } from "@/lib/blog/deadline";
 
 // Rendered per request from cached PDS reads (60s), so builds never depend on the PDS.
 export const dynamic = "force-dynamic";
 
+// Shared by the metadata and the page.
+const load = cache(async () => {
+	const signal = await blogDeadline();
+	return Promise.all([getPublication({ signal }), listPosts({ signal })]);
+});
+
 export async function generateMetadata(): Promise<Metadata> {
-	const publication = await getPublication();
+	const [publication] = await load();
 	return {
 		title: `${publication.name} · Atrin Hojjat`,
 		description: publication.description || "Notes and scratch posts by Atrin Hojjat.",
@@ -16,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogIndex() {
-	const [publication, posts] = await Promise.all([getPublication(), listPosts()]);
+	const [publication, posts] = await load();
 
 	return (
 		<main className="mx-auto w-full max-w-3xl px-6 pb-28 pt-36 md:pt-44">

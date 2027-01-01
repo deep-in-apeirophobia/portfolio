@@ -1,6 +1,6 @@
 import katex from "katex";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
-import { getLeafletPages, mediaUrl as blogMediaUrl } from "@/lib/blog/data";
+import { BLOG_TIMEOUT_MS, getLeafletPages, mediaUrl as blogMediaUrl } from "@/lib/blog/data";
 import type {
 	Block,
 	BlobRef,
@@ -26,6 +26,8 @@ type Renderers = {
 	/** Turns a blob CID into an image URL. */
 	mediaUrl?: (cid: string) => string;
 	CodeBlock?: ComponentType<{ code: string; language?: string }>;
+	/** The time limit for reading embeds: the one of the page around them. */
+	signal?: AbortSignal;
 };
 
 /** `open` holds the ids of the pages being rendered around this point. */
@@ -48,8 +50,8 @@ function isEmptyText(block: Block): boolean {
 }
 
 /** Renders a Leaflet document (pub.leaflet.content) from a standard.site record. */
-export async function LeafletContent({ content }: { content: Content }) {
-	return <LeafletPages pages={await getLeafletPages(content)} />;
+export async function LeafletContent({ content, signal }: { content: Content; signal: AbortSignal }) {
+	return <LeafletPages pages={await getLeafletPages(content, { signal })} signal={signal} />;
 }
 
 /**
@@ -61,9 +63,10 @@ export function LeafletPages({
 	pages,
 	mediaUrl = blogMediaUrl,
 	CodeBlock = ServerCodeBlock,
+	signal = AbortSignal.timeout(BLOG_TIMEOUT_MS),
 }: { pages: Page[] } & Renderers) {
 	if (pages.length === 0) return null;
-	const ctx: Ctx = { pages, mediaUrl, CodeBlock, open: [] };
+	const ctx: Ctx = { pages, mediaUrl, CodeBlock, signal, open: [] };
 
 	// Canvases embedded inline aren't separate pages to the reader.
 	const embedded = new Set<string>();
@@ -188,7 +191,7 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 			return <WebsiteCard src={b.src} title={b.title} previewImage={b.previewImage} ctx={ctx} />;
 
 		case "pub.leaflet.blocks.bskyPost":
-			return b.postRef?.uri ? <BskyPostBlock uri={b.postRef.uri} /> : null;
+			return b.postRef?.uri ? <BskyPostBlock uri={b.postRef.uri} signal={ctx.signal} /> : null;
 
 		case "pub.leaflet.blocks.iframe": {
 			if (b.html) return <HtmlFrame html={b.html} height={b.height} aspectRatio={b.aspectRatio} />;
@@ -262,7 +265,7 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 
 		case "pub.leaflet.blocks.standardSitePost":
 		case "pub.leaflet.blocks.standardSitePublication":
-			return b.uri ? <StandardSiteCard uri={b.uri} /> : null;
+			return b.uri ? <StandardSiteCard uri={b.uri} signal={ctx.signal} /> : null;
 
 		default:
 			// Polls, sign-up forms, post lists and similar only work inside Leaflet.

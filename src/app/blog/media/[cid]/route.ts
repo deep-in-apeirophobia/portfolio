@@ -1,5 +1,6 @@
-import { getBlobUrl, isCid } from "@/lib/atproto";
+import { getBlob, isCid } from "@/lib/atproto";
 import { BLOG_DID } from "@/lib/blog/data";
+import { blogDeadline } from "@/lib/blog/deadline";
 
 /**
  * Serves images from the blog's repo. Proxying (instead of linking the PDS
@@ -10,21 +11,25 @@ export async function GET(_req: Request, { params }: { params: Promise<{ cid: st
 	const { cid } = await params;
 	if (!isCid(cid)) return new Response("Not found", { status: 404 });
 
-	let upstream: Response;
+	let upstream: { status: number; type: string; body: ArrayBuffer | null };
 	try {
-		// A CID names exact bytes, so the cached copy never needs revalidating.
-		upstream = await fetch(await getBlobUrl(BLOG_DID, cid), { cache: "force-cache" });
+		// Read whole before answering: an image that stalls halfway is then a 502, not a broken 200.
+		upstream = await getBlob(BLOG_DID, cid, await blogDeadline(), async (res) => ({
+			status: res.status,
+			type: res.headers.get("content-type") ?? "",
+			body: res.ok ? await res.arrayBuffer() : null,
+		}));
 	} catch {
 		return new Response("Upstream unavailable", { status: 502 });
 	}
-	if (!upstream.ok) {
-		return new Response("Not found", { status: upstream.status === 400 || upstream.status === 404 ? 404 : 502 });
+	const { status, type, body } = upstream;
+	if (!body) {
+		return new Response("Not found", { status: status === 400 || status === 404 ? 404 : 502 });
 	}
 
-	const type = upstream.headers.get("content-type") ?? "";
 	if (!type.startsWith("image/")) return new Response("Unsupported media type", { status: 415 });
 
-	return new Response(upstream.body, {
+	return new Response(body, {
 		headers: {
 			"Content-Type": type,
 			"Cache-Control": "public, max-age=31536000, immutable",

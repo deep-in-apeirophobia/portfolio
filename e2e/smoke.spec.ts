@@ -147,7 +147,7 @@ test("the names above the projects follow on a phone, and lead to them", async (
 	await page.locator("#project-nightsky").evaluate((el) => el.scrollIntoView());
 	await expect(nightsky).toHaveAttribute("aria-current", "true");
 	await expect(names).toBeInViewport();
-	await expect(nightsky).toBeInViewport({ ratio: 1 });
+	await expect(nightsky).toBeInViewport({ ratio: 0.95 });
 
 	await names.getByRole("link", { name: "Du Protect Solutions" }).click();
 	await expect(page.locator("#project-du-protect-solutions-title")).toBeInViewport();

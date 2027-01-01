@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import Chip from "@/components/chip";
-import ExternalLink from "@/components/ExternalLink";
 import PageMain from "@/components/PageMain";
 import { LeafletContent } from "@/components/blog/LeafletContent";
 import { safeHref } from "@/components/blog/links";
@@ -49,7 +48,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	if (!post) return { title: "Post not found · Atrin Hojjat", description: null, openGraph: null, twitter: null };
 	const { record } = post;
 	const cover = record.coverImage?.ref?.$link;
-	const description = postSummary(record) || `A post on ${publication.name}, by Atrin Hojjat.`;
+	const description = postSummary(record) || `A post on ${publication.name}, by Atrin.`;
 	const images = [cover ? `${SITE_URL}${mediaUrl(cover)}` : SHARE_IMAGE];
 	return {
 		title: `${record.title} · ${publication.name}`,
@@ -85,15 +84,16 @@ export default async function PostPage({ params }: Params) {
 	return (
 		<PageMain
 			before={
-				<Link href={BLOG_PATH} className="mb-6 inline-block rounded-sm py-2.5 text-stone-400 transition-colors hover:text-stone-100">
+				<Link href={BLOG_PATH} className="mb-4 inline-block rounded-sm py-2.5 text-sm text-stone-400 transition-colors hover:text-stone-100">
 					← {publication.name}
 				</Link>
 			}
 			title={record.title}
+			titleClass="max-w-176! text-[min(2.25rem,13vw)] font-bold leading-tight md:text-5xl md:leading-none"
 			intro={
 				<>
-					{record.description && <p className="mb-6">{record.description}</p>}
-					<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-stone-400">
+					{record.description && <p className="mb-6 text-xl leading-relaxed text-stone-400">{record.description}</p>}
+					<div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-stone-400">
 						<time dateTime={record.publishedAt}>{formatDate(record.publishedAt)}</time>
 						{updated && <span>updated {updated}</span>}
 						{record.tags?.map((tag) => <Chip key={tag}>{tag}</Chip>)}
@@ -124,7 +124,7 @@ export default async function PostPage({ params }: Params) {
 					)}
 				</div>
 
-				<footer className="mt-20 flex flex-wrap items-center justify-between gap-x-6 border-t border-stone-800 pt-4">
+				<footer className="mt-20 flex flex-wrap items-center justify-between gap-x-6 border-t border-stone-800 pt-4 text-sm">
 					<Link href={BLOG_PATH} className="rounded-sm py-2.5 text-stone-400 transition-colors hover:text-stone-100">
 						← All posts
 					</Link>
@@ -139,10 +139,9 @@ export default async function PostPage({ params }: Params) {
 								Discuss on Bluesky
 							</a>
 						)}
-						<ExternalLink href={SUBSCRIBE_URL} className="rounded-sm py-2.5 text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200"
-						>
-							Subscribe with Bluesky
-						</ExternalLink>
+						<a href={SUBSCRIBE_URL} className="rounded-sm py-2.5 text-indigo-300 underline decoration-indigo-300/40 underline-offset-4 hover:text-indigo-200">
+							Subscribe
+						</a>
 					</div>
 				</footer>
 			</article>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canFrame, headOf, mergeCandidates, readPageMeta, sharesFromSitemap, sitesFromRepos, stillListed, toSidequest, type Repo } from "./select.ts";
+import { canFrame, headOf, mergeCandidates, readPageMeta, saysNotPublic, sharesFromSitemap, sitesFromRepos, stillListed, toSidequest, type Repo } from "./select.ts";
 
 const repo = (over: Partial<Repo>): Repo => ({
 	name: "thing",
@@ -128,4 +128,9 @@ test("a project stays when a look says nothing about it, but not for long", () =
 	// A source that can't be read may still name its own, and says nothing about the other's.
 	assert.deepEqual(urls({ repos: false }), ["b", "c"]);
 	assert.deepEqual(urls({ shares: false }), ["b", share]);
+});
+
+test("a busy or broken server says nothing about a page", () => {
+	for (const status of [301, 302, 401, 403, 404, 410]) assert.equal(saysNotPublic(status), true, String(status));
+	for (const status of [429, 500, 502, 503, 530]) assert.equal(saysNotPublic(status), false, String(status));
 });

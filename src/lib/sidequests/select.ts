@@ -144,6 +144,11 @@ export function canFrame(headers: Headers, origin: string): boolean {
 	return policies.every((sources) => sources.trim().split(/\s+/).some((s) => ["*", "https:", origin].includes(s)));
 }
 
+/** Whether an HTTP error says something about the page. A busy or broken server doesn't: the page may be back in a minute. */
+export function saysNotPublic(status: number): boolean {
+	return status !== 429 && status < 500;
+}
+
 /** The entry to show, or null. A page with no description anywhere isn't ready to be listed. */
 export function toSidequest(candidate: Candidate, meta: PageMeta, framable = true): Sidequest | null {
 	const description = meta.description ?? candidate.fallbackDescription?.trim();

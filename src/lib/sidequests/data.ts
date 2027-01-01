@@ -6,6 +6,7 @@ import {
 	headOf,
 	mergeCandidates,
 	readPageMeta,
+	saysNotPublic,
 	sharesFromSitemap,
 	sitesFromRepos,
 	stillListed,
@@ -61,14 +62,14 @@ async function anonymousGet(url: string, accept: string, deadline: AbortSignal):
 			headers: { accept, "user-agent": "sidequests" },
 			signal: AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), deadline]),
 		});
-	// One more try when the network fails. An HTTP error is an answer, so it stands.
+	// One more try when the network fails, but not after an HTTP error.
 	const res = await get().catch((err) => {
 		if (deadline.aborted) throw err;
 		return get();
 	});
 	if (res.status !== 200) {
 		await res.body?.cancel();
-		throw new NotPublic(`${url} answered HTTP ${res.status}`);
+		throw new (saysNotPublic(res.status) ? NotPublic : Error)(`${url} answered HTTP ${res.status}`);
 	}
 	return res;
 }

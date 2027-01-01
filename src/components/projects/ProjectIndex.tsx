@@ -103,6 +103,11 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 		return next
 	}), [])
 	const choose = useCallback((name: string, view: number) => setViews(was => ({ ...was, [name]: view })), [])
+	/** A picture picked in the pinned layout, where an open write-up would cover it. */
+	const pick = useCallback((name: string, view: number) => {
+		choose(name, view)
+		setOpened(was => was.has(name) ? new Set([...was].filter(n => n !== name)) : was)
+	}, [choose])
 
 	useEffect(() => {
 		// Which project the visitor is on, and which control has focus, read from the
@@ -525,7 +530,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 						</ol>
 					</nav>
 
-					<Panels box={panels} projects={projects} active={active} opened={opened} toggle={toggle} views={views} setView={choose} />
+					<Panels box={panels} projects={projects} active={active} opened={opened} toggle={toggle} views={views} setView={pick} />
 				</div>
 			</div>
 		</div>

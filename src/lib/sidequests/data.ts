@@ -156,17 +156,19 @@ async function load(): Promise<Loaded> {
 	for (const result of [...sources, ...checks]) {
 		if (result.status === "rejected") console.warn("[sidequests]", result.reason);
 	}
-	const found = checks.flatMap((c) => (c.status === "fulfilled" && c.value ? [c.value] : []));
+	const checked = checks.flatMap((c) => (c.status === "fulfilled" && c.value ? [c.value] : []));
 	const now = Date.now();
 	const before = memory.latest?.list;
 	const gaveNoAnswer = (c: PromiseSettledResult<unknown>) => c.status === "rejected" && !(c.reason instanceof NotPublic);
 	const kept = stillListed(before?.seen ?? [], {
 		answered: new Set(candidates.filter((_, i) => !gaveNoAnswer(checks[i])).map(({ url }) => url)),
 		silent: new Set(candidates.filter((_, i) => gaveNoAnswer(checks[i])).map(({ url }) => url)),
-		sourcesRead: sources.every((s) => s.status === "fulfilled"),
+		read: { repos: sources[0].status === "fulfilled", shares: sources[1].status === "fulfilled" },
 		now,
 		maxAge: MAX_STALE_MS,
 	});
+	// A project can have a page of its own and a share. While the source that names the first is silent, that one stays.
+	const found = checked.filter(({ item }) => !kept.some((k) => k.item.name === item.name));
 	const seen = [...found.map(({ item }) => ({ item, at: now })), ...kept].sort((a, b) => b.item.updatedAt.localeCompare(a.item.updatedAt));
 	return {
 		seen,

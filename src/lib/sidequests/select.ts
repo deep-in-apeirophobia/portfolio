@@ -164,6 +164,14 @@ export function mergeCandidates(sites: Candidate[], shares: Candidate[]): Candid
 	return [...sites, ...shares.filter((s) => !taken.has(s.key))];
 }
 
+/** The two places that name projects: my repositories, and the share host's sitemap. */
+export type Source = "repos" | "shares";
+
+/** Only the sitemap names pages of the share host, see ownSite. */
+function sourceOf(url: string): Source {
+	return url.startsWith(`${SHARE_ORIGIN}/`) ? "shares" : "repos";
+}
+
 /** A listed project and when it was last seen to be public, in ms. */
 export type Seen = { item: Sidequest; at: number };
 
@@ -173,8 +181,8 @@ export type Seen = { item: Sidequest; at: number };
  * them didn't. One that answered, with a login say, is gone at once, and none
  * stays for longer than `maxAge` after it was last seen.
  */
-export function stillListed(before: Seen[], look: { answered: Set<string>; silent: Set<string>; sourcesRead: boolean; now: number; maxAge: number }): Seen[] {
+export function stillListed(before: Seen[], look: { answered: Set<string>; silent: Set<string>; read: Record<Source, boolean>; now: number; maxAge: number }): Seen[] {
 	return before.filter(
-		({ item, at }) => look.now - at < look.maxAge && !look.answered.has(item.url) && (look.silent.has(item.url) || !look.sourcesRead),
+		({ item, at }) => look.now - at < look.maxAge && !look.answered.has(item.url) && (look.silent.has(item.url) || !look.read[sourceOf(item.url)]),
 	);
 }

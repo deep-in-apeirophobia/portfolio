@@ -311,10 +311,12 @@ export function ListedProject({ project: p, index, open, onToggle, view, onView 
 	}
 
 	return (
-		<article id={projectId(p.name)} data-project={index} aria-labelledby={`${projectId(p.name)}-title`} className="scroll-mt-6 py-8 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start md:gap-x-10">
+		<article id={projectId(p.name)} data-project={index} aria-labelledby={`${projectId(p.name)}-title`} className="scroll-mt-12 py-8 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start md:gap-x-10">
 			{/* The screens are small here, so every picture opens at its full size, to zoom into. */}
-			<a data-part="view-0" href={p.poster.src.src} target="_blank" className={`relative block aspect-video w-full ${focus}`}>
-				<Poster image={p.poster} sizes={SIZES} />
+			<a data-part="view-0" href={p.poster.src.src} target="_blank" className={`relative block w-full max-md:aspect-2/1 md:aspect-video ${focus}`}>
+				{/* The hidden one is lazy, so it is never downloaded. */}
+				<Poster image={p.phonePoster} sizes="100vw" className="md:hidden" />
+				<Poster image={p.poster} sizes={SIZES} className="max-md:hidden" />
 				<span className="sr-only"> (opens the full picture in a new tab)</span>
 			</a>
 			<div className="mt-4 space-y-2 md:mt-0">

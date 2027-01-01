@@ -138,3 +138,19 @@ test("every page ends with a way to write", async ({ page }) => {
 		await expect(end.getByRole("link", { name: "Bluesky" })).toHaveAttribute("href", "https://bsky.app/profile/atrin.dev");
 	}
 });
+
+test("the names above the projects follow on a phone, and lead to them", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/");
+	const names = page.getByRole("navigation", { name: "Projects" });
+	const nightsky = names.getByRole("link", { name: "Nightsky" });
+	await page.locator("#project-nightsky").evaluate((el) => el.scrollIntoView());
+	await expect(nightsky).toHaveAttribute("aria-current", "true");
+	await expect(names).toBeInViewport();
+	await expect(nightsky).toBeInViewport({ ratio: 1 });
+
+	await names.getByRole("link", { name: "Du Protect Solutions" }).click();
+	await expect(page.locator("#project-du-protect-solutions-title")).toBeInViewport();
+	await expect(page).toHaveURL(/#project-du-protect-solutions$/);
+	await expect(nightsky).not.toHaveAttribute("aria-current");
+});

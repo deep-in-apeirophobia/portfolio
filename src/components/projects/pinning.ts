@@ -37,7 +37,8 @@ export const CENTRE_FROM_PX = 768
 export const MIN_PAD_PX = 24
 
 const MIN_WIDTH_PX = 900
-const MIN_HEIGHT_PX = 640
+/** Below this the posters get too small to read, and the plain list shows them larger. */
+const MIN_HEIGHT_PX = 700
 
 /** Space above the heading in the pinned frame: a tall window pushes the contents towards its middle. */
 export function topPad(height: number): number {

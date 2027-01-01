@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import type { Project } from '@/types/project'
 import { ListedProject, PinnedPanel } from './ProjectPanel'
 import { projectId } from './projectId'
+import ProjectTabs from './ProjectTabs'
 import ShuttleThreads from './ShuttleThreads'
 import { notePlace, placeToRestore, windowSize } from './place'
 import { BELOW_PX, canPin, CENTRE_FROM_PX, HEADING_PX, listPosition, MAX_ROW_PX, MIN_PAD_PX, jumpPlan, pageTarget, projectAt, projectToKeep, rem, STEP } from './pinning'
@@ -85,6 +86,10 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 	const reading = useRef(-1)
 	/** How far down the window that project's top was at the last scroll. */
 	const readingAt = useRef(0)
+	/** In the plain list: the name marked in the row at the top, or -1 before the scripts run. */
+	const [marked, setMarked] = useState(-1)
+	/** A project that is on its way after its name was tapped. The ones passed meanwhile aren't marked. */
+	const bound = useRef(-1)
 	/** Once the end of the section is in or above the window: how far down the window it was at the last scroll. Otherwise null. */
 	const after = useRef<number | null>(null)
 	const rows = projects.length
@@ -141,12 +146,14 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 			const box = el.getBoundingClientRect()
 			after.current = box.bottom < window.innerHeight - 1 ? box.bottom : null
 			if (isPinned.current) return
+			let passed = 0
+			el.querySelectorAll('article').forEach((article, i) => { if (article.getBoundingClientRect().top <= line) passed = i })
+			setMarked(bound.current >= 0 ? bound.current : passed)
 			let project = -1
 			// Once the section's end is in the upper half of the window the visitor is
 			// reading what follows it, and that end is what gets kept in place.
 			if (box.top <= line && box.bottom > window.innerHeight / 2) {
-				el.querySelectorAll('article').forEach((article, i) => { if (article.getBoundingClientRect().top <= line) project = i })
-				project = Math.max(0, project)
+				project = passed
 			}
 			if (project !== reading.current) follow(project)
 			reading.current = project
@@ -265,7 +272,7 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 				instant(window.scrollY + track.current.getBoundingClientRect().top + kept.project * (sticky.current?.clientHeight || window.innerHeight) * STEP)
 			} else if (!pinned) {
 				const article = panelOf(kept.project)
-				if (article) instant(window.scrollY + article.getBoundingClientRect().top - 24)
+				if (article) instant(window.scrollY + article.getBoundingClientRect().top - parseFloat(getComputedStyle(article).scrollMarginTop))
 			}
 		} else if (kept.below !== null && root.current) {
 			// The visitor is past the projects. The two layouts differ in height, so keep
@@ -464,11 +471,37 @@ export default function ProjectIndex({ projects, heading }: { projects: Project[
 
 	const gutter = "px-(--gutter)"
 
+	// A name tapped in the row above the plain list.
+	const open = (e: MouseEvent, i: number) => {
+		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+		const article = panelOf(i)
+		if (!article) return
+		e.preventDefault()
+		nameInAddress(projects[i])
+		bound.current = i
+		setMarked(i)
+		const arrive = () => {
+			clearTimeout(late)
+			hands.forEach(type => window.removeEventListener(type, arrive))
+			window.removeEventListener('scrollend', arrive)
+			if (bound.current === i) bound.current = -1
+		}
+		// Not every browser says when scrolling ends, and the visitor may take over.
+		const late = window.setTimeout(arrive, 1500)
+		const hands = ['wheel', 'touchstart'] as const
+		hands.forEach(type => window.addEventListener(type, arrive, { passive: true }))
+		window.addEventListener('scrollend', arrive)
+		article.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+		// From the keyboard, or for a screen reader, go on from there.
+		if (e.detail === 0) article.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true })
+	}
+
 	if (!pinned) {
 		return (
 			<div ref={root} className={`${gutter} py-16 md:py-24`}>
 				{heading}
-				<div className="mt-6 divide-y divide-stone-800 border-b border-stone-800">
+				<ProjectTabs projects={projects} active={marked} onPick={open} />
+				<div className="divide-y divide-stone-800 border-b border-stone-800 [&_:is(a,button,summary)]:scroll-mt-16">
 					{projects.map((p, i) => (
 						<ListedProject key={p.name} project={p} index={i} open={opened.has(p.name)} onToggle={() => toggle(p.name)} view={views[p.name] ?? 0} onView={view => choose(p.name, view)} />
 					))}

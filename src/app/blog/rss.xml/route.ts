@@ -1,4 +1,5 @@
 import { BLOG_PATH, SITE_URL, getPublication, listPosts, postUrl } from "@/lib/blog/data";
+import { blogDeadline } from "@/lib/blog/deadline";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +8,8 @@ function escape(text: string): string {
 }
 
 export async function GET() {
-	const [publication, posts] = await Promise.all([getPublication(), listPosts()]);
+	const signal = await blogDeadline();
+	const [publication, posts] = await Promise.all([getPublication({ signal }), listPosts({ signal })]);
 
 	const items = posts
 		.map((post) => {

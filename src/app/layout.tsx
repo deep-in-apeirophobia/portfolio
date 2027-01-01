@@ -1,23 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Marck_Script, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import { marckScript, spaceGrotesk } from "./fonts";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import KeepPlace from "@/components/KeepPlace";
 import { Analytics } from "@/components/Analytics";
 import { SITE_URL } from "@/lib/blog/data";
 import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "@/lib/metadata";
-
-const spaceGrotesk = Space_Grotesk({
-	variable: "--font-space-grotesk",
-	subsets: ["latin"],
-});
-
-const marckScript = Marck_Script({
-	variable: "--font-marck-script",
-	weight: '400',
-	subsets: ['latin']
-});
 
 export const metadata: Metadata = {
 	metadataBase: new URL(SITE_URL),

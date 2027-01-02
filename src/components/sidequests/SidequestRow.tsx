@@ -39,7 +39,7 @@ export default function SidequestRow({ items }: { items: Sidequest[] }) {
 			<p id="new-tab" hidden>Opens in a new tab</p>
 			<ul
 				ref={listRef}
-				className="relative flex snap-x snap-mandatory scroll-px-(--gutter) gap-5 overflow-x-auto px-(--gutter) py-1 [scrollbar-width:none] motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden"
+				className="relative flex snap-x snap-mandatory scroll-px-(--gutter) gap-5 overflow-x-auto px-(--gutter) py-1 2xl:pr-5 [scrollbar-width:none] motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden"
 			>
 				{items.map((item, i) => (
 					<li

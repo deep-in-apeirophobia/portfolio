@@ -1,8 +1,8 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { reportError } from "@/lib/reportError";
 import ErrorPage, { primaryAction, type ErrorLink } from "./ErrorPage";
 
 /**
@@ -31,7 +31,7 @@ export default function SegmentError({ error, retry, title, children, links }: S
 
 	// A boundary catches the error, so Sentry's own handlers never see it.
 	useEffect(() => {
-		Sentry.captureException(error);
+		reportError(error);
 	}, [error]);
 
 	useEffect(() => {

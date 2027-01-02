@@ -14,7 +14,7 @@ export default function HeadingRule({ className }: { className?: string }) {
 	return (
 		<svg aria-hidden="true" preserveAspectRatio="none" className={className}>
 			<g className="stroke-indigo-300/50" strokeWidth="1" fill="none">
-				<Threads threads={threads} draw="view" stagger={0.02} duration={1} />
+				<Threads threads={threads} draw="view" stagger={0.02} />
 			</g>
 		</svg>
 	)

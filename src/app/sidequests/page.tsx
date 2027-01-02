@@ -1,36 +1,50 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import PageMain from "@/components/PageMain";
 import SidequestRow from "@/components/sidequests/SidequestRow";
-import { SITE_URL } from "@/lib/blog/data";
-import { listSidequests } from "@/lib/sidequests/data";
+import { SIDEQUESTS } from "@/content/site";
+import { pageMetadata } from "@/lib/metadata";
+import { knownSidequests, listSidequests, type Sidequests } from "@/lib/sidequests/data";
 
 // The list depends on what is reachable now, so it's never built ahead of time.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-	title: "Sidequests · Atrin Hojjat",
-	description: "Small things Atrin Hojjat builds on the side, all live and open to try.",
-	alternates: { canonical: `${SITE_URL}/sidequests` },
-};
+export const metadata: Metadata = pageMetadata({ title: SIDEQUESTS.title, description: SIDEQUESTS.description, path: "/sidequests" });
 
 export default function SidequestsPage() {
+	// A streamed list needs scripts to move into place, so it's only streamed when there is something to wait for.
+	const known = knownSidequests();
 	return (
-		<main className="min-h-screen w-full bg-stone-950 pb-28 pt-36 text-stone-300 md:pt-44">
-			<header className="mb-12 px-6 md:mb-16 md:px-20">
-				<h1 className="text-6xl text-stone-50 md:text-7xl [font-family:var(--font-marck-script)]">Sidequests</h1>
-				<p className="mt-5 max-w-xl text-xl text-stone-400 [font-family:var(--font-atma)]">
-					Small things I build on the side. If it&apos;s here, it&apos;s live and you can open it.
-				</p>
-			</header>
-			<Suspense fallback={<Note>Checking what&apos;s live…</Note>}>
-				<Sidequests />
-			</Suspense>
-		</main>
+		<PageMain title={SIDEQUESTS.heading} intro={SIDEQUESTS.intro}>
+			<div className="mt-12 md:mt-16">
+				{known ? (
+					<List items={known.items} complete={known.complete} />
+				) : (
+					<Suspense
+						fallback={
+							// As tall as a card, so the footer doesn't jump when the list arrives.
+							<div className="min-h-[30rem]">
+								<Note>
+									Checking what&apos;s live…
+									<noscript> Reload the page in a few seconds to see the list.</noscript>
+								</Note>
+							</div>
+						}
+					>
+						<Checked />
+					</Suspense>
+				)}
+			</div>
+		</PageMain>
 	);
 }
 
-async function Sidequests() {
+async function Checked() {
 	const { items, complete } = await listSidequests();
+	return <List items={items} complete={complete} />;
+}
+
+function List({ items, complete }: Sidequests) {
 	if (items.length > 0) return <SidequestRow items={items} />;
 	return complete ? (
 		<Note>Nothing is public right now.</Note>
@@ -40,5 +54,5 @@ async function Sidequests() {
 }
 
 function Note({ children }: { children: React.ReactNode }) {
-	return <p className="px-6 text-stone-400 md:px-20 [font-family:var(--font-space-grotesk)]">{children}</p>;
+	return <p className="px-(--gutter) text-stone-400">{children}</p>;
 }

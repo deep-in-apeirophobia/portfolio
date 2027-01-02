@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 /** A private editor for the blog. Not linked anywhere; only the blog's account can publish. */
 export default function WritePage() {
 	return (
-		<main className="mx-auto w-full max-w-3xl px-6 pb-28 pt-36 md:pt-44 [font-family:var(--font-space-grotesk)]">
+		<main className="mx-auto w-full max-w-3xl px-6 pb-28 pt-36 md:pt-44">
 			<Editor />
 		</main>
 	);

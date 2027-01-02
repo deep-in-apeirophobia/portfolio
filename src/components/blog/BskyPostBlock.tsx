@@ -76,7 +76,7 @@ async function PostCard({ uri, signal, fallback }: { uri: string; signal: AbortS
 				</svg>
 			</div>
 			{record.text && <p className="mt-3 whitespace-pre-wrap text-stone-200">{record.text}</p>}
-			{created && <p className="mt-3 text-xs text-stone-500">{created}</p>}
+			{created && <p className="mt-3 text-xs text-stone-400">{created}</p>}
 		</a>
 	);
 }

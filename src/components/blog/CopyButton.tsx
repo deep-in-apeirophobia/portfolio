@@ -1,25 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { twMerge } from "tailwind-merge";
 
-export function CopyButton({ text }: { text: string }) {
-	const [copied, setCopied] = useState(false);
+const never = () => () => {};
+
+export function CopyButton({ text, label = "Copy", className }: { text: string; label?: string; className?: string }) {
+	const [result, setResult] = useState("");
+	const reset = useRef(0);
+	// Browsers only offer the clipboard to scripts on a secure page. Without either, there is no button, only its space.
+	const possible = useSyncExternalStore(never, () => Boolean(navigator.clipboard), () => false);
 
 	return (
 		<button
 			type="button"
 			onClick={async () => {
-				try {
-					await navigator.clipboard.writeText(text);
-					setCopied(true);
-					setTimeout(() => setCopied(false), 1500);
-				} catch {
-					// Clipboard access can be denied (insecure context, permissions); nothing useful to show.
-				}
+				// The visitor can refuse, or the browser can.
+				const said = await navigator.clipboard.writeText(text).then(() => "Copied", () => "Couldn't copy");
+				setResult(said);
+				clearTimeout(reset.current);
+				reset.current = window.setTimeout(() => setResult(""), 2500);
 			}}
-			className="rounded-sm px-2 py-0.5 text-stone-400 transition-colors hover:bg-stone-800 hover:text-stone-100 focus-visible:bg-stone-800 focus-visible:text-stone-100 focus-visible:outline-hidden"
+			className={twMerge("rounded-sm px-2 py-0.5 text-stone-400 transition-colors hover:bg-stone-800 hover:text-stone-100", possible ? "" : "invisible", className)}
 		>
-			{copied ? "Copied" : "Copy"}
+			{result || label}
+			{/* Said once, and not again when the button gets its own words back. */}
+			<span role="status" className="sr-only">{result}</span>
 		</button>
 	);
 }

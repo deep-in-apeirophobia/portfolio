@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canFrame, headOf, mergeCandidates, readPageMeta, sharesFromSitemap, sitesFromRepos, toSidequest, type Repo } from "./select.ts";
+import { canFrame, headOf, mergeCandidates, readPageMeta, saysNotPublic, sharesFromSitemap, sitesFromRepos, stillListed, toSidequest, type Repo } from "./select.ts";
 
 const repo = (over: Partial<Repo>): Repo => ({
 	name: "thing",
@@ -115,4 +115,22 @@ test("only a picture the page hosts itself is used", () => {
 	assert.equal(image("../other/card.png"), undefined);
 	assert.equal(image("javascript:alert(1)"), undefined);
 	assert.equal(image(), undefined);
+});
+
+test("a project stays when a look says nothing about it, but not for long", () => {
+	const seen = (url: string, at: number) => ({ item: { name: url, description: "", url, updatedAt: "", framable: true }, at });
+	const share = "https://share.atrin.dev/thing/";
+	const before = [seen("a", 900), seen("b", 900), seen("c", 900), seen("old", 100), seen(share, 900)];
+	const look = { answered: new Set(["a"]), silent: new Set(["b", "old"]), read: { repos: true, shares: true }, now: 1000, maxAge: 500 };
+	const urls = (read = {}) => stillListed(before, { ...look, read: { ...look.read, ...read } }).map(({ item }) => item.url);
+	// "a" is listed anew or gone, "b" gave no answer, the others are no longer named by any source.
+	assert.deepEqual(urls(), ["b"]);
+	// A source that can't be read may still name its own, and says nothing about the other's.
+	assert.deepEqual(urls({ repos: false }), ["b", "c"]);
+	assert.deepEqual(urls({ shares: false }), ["b", share]);
+});
+
+test("a busy or broken server says nothing about a page", () => {
+	for (const status of [301, 302, 401, 403, 404, 410]) assert.equal(saysNotPublic(status), true, String(status));
+	for (const status of [429, 500, 502, 503, 530]) assert.equal(saysNotPublic(status), false, String(status));
 });

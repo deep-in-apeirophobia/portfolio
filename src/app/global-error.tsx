@@ -1,8 +1,8 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 import { cornerEnvelope } from "@/components/string-art/geometry";
+import { reportError } from "@/lib/reportError";
 import { atma, marckScript, spaceGrotesk } from "./fonts";
 
 const THREADS = cornerEnvelope("br", 26);
@@ -34,7 +34,7 @@ const CSS = `
 /** Shows when the root layout fails, in place of the whole document. */
 export default function GlobalError({ error }: { error: unknown }) {
 	useEffect(() => {
-		Sentry.captureException(error);
+		reportError(error);
 	}, [error]);
 
 	return (

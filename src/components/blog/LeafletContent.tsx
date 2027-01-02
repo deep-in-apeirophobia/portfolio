@@ -26,12 +26,10 @@ type Renderers = {
 	/** Turns a blob CID into an image URL. */
 	mediaUrl?: (cid: string) => string;
 	CodeBlock?: ComponentType<{ code: string; language?: string }>;
-	/** The time limit for reading embeds: the one of the page around them. */
-	signal?: AbortSignal;
 };
 
 /** `open` holds the ids of the pages being rendered around this point. */
-type Ctx = Required<Renderers> & { pages: Page[]; open: string[] };
+type Ctx = Required<Renderers> & { pages: Page[]; signal: AbortSignal; open: string[] };
 
 const ALIGNMENT: Record<string, string> = {
 	textAlignLeft: "text-left",
@@ -57,14 +55,15 @@ export async function LeafletContent({ content, signal }: { content: Content; si
 /**
  * Renders a document's pages. The editor's preview calls this in the browser
  * and swaps the renderers: its images may not be uploaded yet, and only the
- * server can render the async CodeBlock.
+ * server can render the async CodeBlock. `signal` is the time limit of the
+ * page around it.
  */
 export function LeafletPages({
 	pages,
 	mediaUrl = blogMediaUrl,
 	CodeBlock = ServerCodeBlock,
 	signal = AbortSignal.timeout(BLOG_TIMEOUT_MS),
-}: { pages: Page[] } & Renderers) {
+}: { pages: Page[]; signal?: AbortSignal } & Renderers) {
 	if (pages.length === 0) return null;
 	const ctx: Ctx = { pages, mediaUrl, CodeBlock, signal, open: [] };
 
@@ -222,7 +221,7 @@ function BlockView({ block, alignment, ctx }: { block: Block; alignment?: string
 						href={href}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="inline-block rounded-full bg-indigo-600 px-5 py-2 font-medium text-white transition-colors hover:bg-indigo-500"
+						className="inline-block rounded-full bg-indigo-600 px-5 py-2 font-medium text-white transition-colors hover:bg-indigo-700"
 					>
 						{b.text}
 					</a>
@@ -284,7 +283,7 @@ function Heading({ level = 1, className, children }: { level?: number; className
 	const index = Math.min(Math.max(level, 1), 4) - 1;
 	const Tag = (["h2", "h3", "h4", "h5"] as const)[index];
 	return (
-		<Tag className={`scroll-mt-24 text-balance text-stone-50 [font-family:var(--font-space-grotesk)] ${styles[index]} ${className ?? ""}`}>
+		<Tag className={`scroll-mt-24 text-balance text-stone-50 ${styles[index]} ${className ?? ""}`}>
 			{children}
 		</Tag>
 	);

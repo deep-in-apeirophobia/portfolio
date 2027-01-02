@@ -4,10 +4,30 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  /* Tailwind v3's sans stack; v4 puts -apple-system/Segoe UI/Roboto first, which changes text metrics. */
+  /* Space Grotesk sets everything. Marck Script is Atrin's handwriting: the phrase in the
+     headline and the titles of the blog and the error pages. Atma is for the line under those. */
   --font-sans:
-    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
+    var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-script: var(--font-marck-script), 'Marck Script Fallback', cursive;
+  --font-casual: var(--font-atma), ui-sans-serif, system-ui, sans-serif;
+
+  /* The type scale: page title, section title, item title, lead text. Body text is
+     text-base and small print is text-sm. The vw limits only matter to visitors with
+     enlarged text on a narrow screen, where a long word has to fit. */
+  --text-title: var(--title-size);
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 500;
+  --text-section: min(2.25rem, 13vw);
+  --text-section--line-height: 1.15;
+  --text-section--letter-spacing: -0.015em;
+  --text-item: min(1.5rem, 8.8vw);
+  --text-item--line-height: 1.3;
+  --text-item--letter-spacing: -0.01em;
+  --text-item--font-weight: 500;
+  --text-lead: var(--lead-size);
+  --text-lead--line-height: 1.55;
 
   /* The v3 (sRGB hex) values of every palette color the site uses. v4's OKLCH palette renders
      more saturated on wide-gamut screens; drop this block to adopt it. */
@@ -66,6 +86,19 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+
+  /* Room for the focus ring when tabbing scrolls the page. */
+  a,
+  button,
+  summary {
+    scroll-margin-block: 1.5rem 1rem;
+  }
+
+  /* One focus ring for the whole site. Being an outline, it also shows in forced-colors mode. */
+  :focus-visible {
+    outline: 2px solid var(--color-indigo-300);
+    outline-offset: 4px;
+  }
 }
 
 /* v4 only applies hover: on devices that can hover; keep v3's behavior so taps
@@ -73,42 +106,44 @@
 @custom-variant hover (&:hover);
 
 :root {
-	--background: #0a0a0a;
-	--foreground: #ededed;
+  --background: var(--color-stone-950);
+  --foreground: #ededed;
+
+  /* The space between the text and the edge of the page, on every page. */
+  --gutter: min(2rem, 10vw);
+  /* Grows with the window and with the visitor's text size, but always leaves the headline room. */
+  --title-size: min(2.5rem, 8.6vw + 0.35rem);
+  --lead-size: 1.125rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --gutter: 5rem;
+    --title-size: 3.25rem;
+    --lead-size: 1.25rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --title-size: 4.5rem;
+  }
+}
+
+@media (min-width: 96rem) {
+  :root {
+    /* From about 1740px the page is one column of 90rem in the middle of the window. */
+    --gutter: max(9.375rem, (100vw - 90rem) / 2);
+  }
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
 }
 
-.header-bg {
-	clip-path: url(#headerbgmask);
-}
-
-.footer-graphic {
-	clip-path: url(#footergraphicmask);
-}
-
-.footer-graphic-eye {
-	/* animation: EyeAnimation 5s ease-in-out infinite ; */
-	/* background: radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,1) var(--black-end), rgba(43,134,197,1) var(--blue-start), rgba(43,134,197,0.75) 42%, rgba(65,7,142,0.70) 53%, rgba(61,31,134,0.6) 56%, rgba(0,0,0,1) 76%, rgba(0,0,0,1) 100%); */
-
-}
-
-/* @keyframes EyeAnimation { */
-/* 	0%, 100%, 40%, 55% { */
-/* 		--black-end: 12%; */
-/* 		--blue-start: 21%; */
-/* 	}; */
-/* 	50% { */
-/* 		--black-end: 1%; */
-/* 		--blue-start: 2%; */
-/* 	} */
-/* } */
-
-.custom-scroll {
+html {
   scrollbar-gutter: stable;
 }
 
@@ -162,59 +197,36 @@ body {
   cursor: default;
 }
 
-.page-loader {
-	animation: page-loader-failsafe 400ms ease-out 8s forwards;
+.footer-graphic {
+  clip-path: url(#footergraphicmask);
 }
 
-.page-loader[data-state="leaving"] {
-	animation: none;
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity 500ms ease-out;
+/* String art. Threads are drawn in the HTML the server sends, so they show without
+   scripts; the attribute on their group says when to string them in (see Threads.tsx). */
+[data-strung='waiting'] line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
 }
 
-.page-loader-mark {
-	animation: page-loader-appear 300ms ease-out 400ms both;
+[data-strung='load'] line,
+[data-strung='drawing'] line {
+  animation: string-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-.page-loader-mark line {
-	stroke-dasharray: 1;
-	stroke-dashoffset: 1;
-	animation: page-loader-draw 1.4s ease-in-out infinite alternate;
-}
-
-@keyframes page-loader-failsafe {
-	to {
-		opacity: 0;
-		visibility: hidden;
-	}
-}
-
-@keyframes page-loader-appear {
-	from {
-		opacity: 0;
-	}
-}
-
-@keyframes page-loader-draw {
-	to {
-		stroke-dashoffset: 0;
-	}
-}
-
-@keyframes page-loader-tint {
-	to {
-		stop-color: var(--tint);
-	}
+@keyframes string-in {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.page-loader-mark line {
-		animation: none;
-		stroke-dashoffset: 0;
-	}
-
-	.page-loader-mark stop {
-		animation: page-loader-tint 1.4s ease-in-out infinite alternate;
-	}
+  [data-strung] line {
+    animation: none;
+    stroke-dasharray: none;
+  }
 }

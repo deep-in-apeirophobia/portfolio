@@ -1,7 +1,8 @@
-# Builds the image for a push to production and publishes the Helm chart that
-# runs it. Nothing here talks to the cluster: Flux on the cluster installs the
-# highest chart version within about a minute (silkroad repository,
-# infra/portfolio) and messages the owner if the rollout fails.
+# Runs the checks on a push to production, then builds the image and publishes the
+# Helm chart that runs it. If a check fails, neither is published. Nothing here
+# talks to the cluster: Flux on the cluster installs the highest chart version
+# within about a minute (silkroad repository, infra/portfolio) and messages the
+# owner if the rollout fails.
 name: Build and publish production
 
 on:
@@ -20,8 +21,15 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  checks:
+    name: Checks
+    permissions:
+      contents: read
+    uses: ./.github/workflows/checks.yaml
+
   build:
     name: Build and push the image
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: read

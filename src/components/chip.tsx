@@ -1,24 +1,6 @@
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-nocheck
-import React, { ElementType } from "react";
-import { twMerge } from "tailwind-merge";
+import type { ReactNode } from "react";
 
-type BaseProps = {
-	children?: React.ReactNode,
-	className?: string,
+/** A small label, such as a post's tag. Not for things that can be clicked. */
+export default function Chip({ children }: { children: ReactNode }) {
+	return <span className="rounded-full border border-stone-700 px-3 py-0.5 font-sans text-sm text-stone-300">{children}</span>;
 }
-type ChipProp<T extends ElementType> = BaseProps & {
-	as?: T,
-} & Omit<React.ComponentPropsWithoutRef<T>, keyof BaseProps>
-
-const Chip = <T extends ElementType>(_props: ChipProp<T>) => {
-	const { as: Tag = 'div', children, className, ...props } = _props
-
-	return (
-		<Tag className={twMerge("text-xs px-3 py-1 bg-indigo-600/40 text-white inline rounded-full", className)} {...props}>
-			{children}	
-		</Tag>
-	)
-}
-
-export default Chip;

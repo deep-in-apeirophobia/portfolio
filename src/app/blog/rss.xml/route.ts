@@ -1,4 +1,6 @@
 import { BLOG_PATH, SITE_URL, getPublication, listPosts, postUrl } from "@/lib/blog/data";
+import { blogDeadline } from "@/lib/blog/deadline";
+import { BLOG_DESCRIPTION } from "@/content/site";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +9,8 @@ function escape(text: string): string {
 }
 
 export async function GET() {
-	const [publication, posts] = await Promise.all([getPublication(), listPosts()]);
+	const signal = await blogDeadline();
+	const [publication, posts] = await Promise.all([getPublication({ signal }), listPosts({ signal })]);
 
 	const items = posts
 		.map((post) => {
@@ -28,7 +31,7 @@ export async function GET() {
   <channel>
     <title>${escape(publication.name)}</title>
     <link>${SITE_URL}${BLOG_PATH}</link>
-    <description>${escape(publication.description || `Posts by Atrin Hojjat`)}</description>
+    <description>${escape(publication.description || BLOG_DESCRIPTION)}</description>
     <atom:link href="${SITE_URL}${BLOG_PATH}/rss.xml" rel="self" type="application/rss+xml" />
 ${items}
   </channel>

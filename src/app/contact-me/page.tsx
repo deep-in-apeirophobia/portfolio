@@ -1,57 +1,49 @@
-import Chip from "@/components/chip";
-import HeaderBG from "@/components/HeaderBg";
-import ProfileBadgeAbout from "@/components/ProfileBadgeAbout";
+import type { Metadata } from "next";
+import ExternalLink from "@/components/ExternalLink";
+import EmailButton from "@/components/EmailButton";
+import PageMain from "@/components/PageMain";
+import { CopyButton } from "@/components/blog/CopyButton";
+import { CONTACT } from "@/content/site";
+import Facts from "@/components/Facts";
+import { BLUESKY_URL, GITHUB_URL, LINKEDIN_URL, PRIMARY_EMAIL, SECONDARY_EMAIL } from "@/lib/contact";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata: Metadata = pageMetadata({ title: CONTACT.title, description: CONTACT.description, path: "/contact-me" });
+
+const ELSEWHERE = [
+	{ label: "LinkedIn", href: LINKEDIN_URL, text: "atrin-h" },
+	{ label: "GitHub", href: GITHUB_URL, text: "deep-in-apeirophobia" },
+	{ label: "Bluesky", href: BLUESKY_URL, text: "atrin.dev" },
+	{ label: "Second email", href: `mailto:${SECONDARY_EMAIL}`, text: SECONDARY_EMAIL },
+];
+
+const link = "inline-block rounded-sm py-2.5 text-stone-100 underline decoration-stone-600 underline-offset-4 transition-colors wrap-anywhere hover:decoration-stone-300";
 
 export default function Contact() {
-  return (
-    <div className="w-full bg-stone-950">
-      <main className="relative min-h-screen w-full">
-        <HeaderBG />
-
-        <div className="z-20 flex min-h-screen w-full flex-col items-center gap-12 px-4 py-36 md:justify-center md:gap-20 md:py-12">
-          <ProfileBadgeAbout />
-
-          <div className="max-w-[90%] space-y-8 rounded-lg bg-neutral-700/30 bg-clip-padding p-8 text-lg backdrop-blur-lg backdrop-filter md:w-[600px] md:text-4xl">
-            <div className="flex gap-2">
-              <span>Email:</span>
-              <div className="flex flex-row flex-wrap items-center gap-2">
-                <Chip
-                  as="a"
-                  className="bg-indigo-600 text-sm md:text-lg"
-                  href="mailto:hi@atrin.dev"
-                >
-                  hi@atrin.dev
-                </Chip>
-                <Chip
-                  as="a"
-                  className="bg-indigo-600 text-sm md:text-lg"
-                  href="mailto:atrin.hojjat@gmail.com"
-                >
-                  atrin.hojjat@gmail.com
-                </Chip>
-                {/* <Chip as="a" className="bg-indigo-600 text-sm md:text-lg" href="mailto:finlayrogers213@outlook.com">finlayrogers213@outlook.com</Chip> */}
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <Chip
-                as="a"
-                className="bg-indigo-600 text-xl"
-                href="https://github.com/deep-in-apeirophobia/"
-              >
-                Github
-              </Chip>
-              <Chip
-                as="a"
-                className="bg-indigo-600 text-xl"
-                href="https://www.linkedin.com/in/atrin-h/"
-              >
-                LinkedIn
-              </Chip>
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
-  );
+	return (
+		<PageMain
+			title={CONTACT.heading}
+			intro={CONTACT.intro}
+		>
+			<div className="mt-10 px-(--gutter)">
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+					<EmailButton className="min-h-14 px-8 text-xl" />
+					<CopyButton text={PRIMARY_EMAIL} label="Copy address" className="min-h-11 px-3 text-base text-stone-200 underline decoration-stone-600 underline-offset-4 max-sm:-ml-3" />
+				</div>
+				<Facts className="mt-16 max-w-2xl" />
+				<dl className="mt-4 max-w-2xl border-t border-stone-800 pt-4">
+					{ELSEWHERE.map(({ label, href, text }) => (
+						// Beside its label where there is room for the longest of them, otherwise under it.
+						// (Media queries in rem count the browser's text size too.)
+						<div key={label} className="items-baseline gap-x-6 max-[24rem]:pt-3 min-[24rem]:flex">
+							<dt className="shrink-0 text-stone-400 min-[24rem]:w-26">{label}</dt>
+							<dd className="min-w-0">
+								{href.startsWith("mailto:") ? <a href={href} className={link}>{text}</a> : <ExternalLink href={href} className={link}>{text}</ExternalLink>}
+							</dd>
+						</div>
+					))}
+				</dl>
+			</div>
+		</PageMain>
+	);
 }

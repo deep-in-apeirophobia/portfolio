@@ -1,6 +1,6 @@
 "use client"
 
-import { motion, useMotionTemplate, useMotionValue, useSpring, useTime, useTransform } from 'motion/react'
+import { animate, motion, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
 
 import { RefObject, useEffect, useRef } from "react";
 import { frame } from 'motion';
@@ -11,7 +11,7 @@ const LINE_WIDTH  = 0.005;
 
 const Clip = () => {
 	return (
-		<svg width="0" height="0" className="opacity-0">
+		<svg width="0" height="0" className="opacity-0" aria-hidden="true">
 			<defs>
 				<clipPath id="footergraphicmask" clipPathUnits="objectBoundingBox">
 
@@ -51,14 +51,14 @@ const Clip = () => {
 
 const spring = { damping: 20, stiffness: 50, restDelta: 0.001 }
 
-function useFollowPointer(ref: RefObject<HTMLDivElement | null>) {
+function useFollowPointer(ref: RefObject<HTMLDivElement | null>, still: boolean) {
 	const xPoint = useMotionValue(0)
 	const yPoint = useMotionValue(0)
 	const x = useSpring(xPoint, spring)
 	const y = useSpring(yPoint, spring)
 
 	useEffect(() => {
-		if (!ref.current) return
+		if (!ref.current || still) return
 
 		const handlePointerMove = ({ clientX, clientY }: MouseEvent) => {
 				const element = ref.current!
@@ -83,7 +83,7 @@ function useFollowPointer(ref: RefObject<HTMLDivElement | null>) {
 
 		return () =>
 				window.removeEventListener("pointermove", handlePointerMove)
-	}, [])
+	}, [ref, still, xPoint, yPoint])
 
 	return { x, y }
 }
@@ -93,11 +93,17 @@ export default function FooterGraphic() {
 	const bgRef = useRef<HTMLDivElement | null>(null)
 	const circleRef = useRef<HTMLDivElement | null>(null)
 
-	const { x, y } = useFollowPointer(circleRef)
+	const still = useReducedMotion() ?? false
+	const inView = useInView(bgRef)
+	const { x, y } = useFollowPointer(circleRef, still || !inView)
 
-	const time = useTime()
-
-	const currentTime = useTransform(() => time.get() % 5000);
+	// One blink each time it comes into view, 3.5 seconds in. Never with reduced motion.
+	const currentTime = useMotionValue(0)
+	useEffect(() => {
+		if (still || !inView) return
+		const blink = animate(currentTime, [0, 5000], { duration: 5, ease: 'linear' })
+		return () => blink.stop()
+	}, [still, inView, currentTime])
 
 	const blackRange = useTransform(
 			currentTime,

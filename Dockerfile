@@ -1,4 +1,4 @@
-FROM node:22-alpine3.23 AS base
+FROM node:26-alpine3.23 AS base
 
 ARG SENTRY_ENVIRONMENT
 ENV SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT}
@@ -24,7 +24,7 @@ RUN pnpm lint
 # map upload.
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN pnpm build
 
-FROM node:22-alpine3.23 AS release
+FROM node:26-alpine3.23 AS release
 
 WORKDIR /app
 

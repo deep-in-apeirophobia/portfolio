@@ -10,7 +10,7 @@ test('seven projects pin on a short laptop and a desktop', () => {
 test('phones, narrow windows and short windows get the plain list', () => {
 	assert.equal(canPin(390, 844, 7), false)
 	assert.equal(canPin(899, 900, 7), false)
-	assert.equal(canPin(1280, 639, 7), false)
+	assert.equal(canPin(1280, 699, 7), false)
 })
 
 test('a longer list needs a taller window before it pins', () => {
@@ -69,7 +69,7 @@ test('every thread starts and ends a move exactly in place', () => {
 })
 
 test('rows fit on screen however many there are and however tall the window is', () => {
-	for (const height of [640, 700, 768, 900, 1080, 1440, 2160]) {
+	for (const height of [700, 768, 900, 1080, 1440, 2160]) {
 		for (const rows of [2, 5, 7, 10, 14, 20]) {
 			if (!canPin(1920, height, rows)) continue
 			const bottom = topPad(height) + HEADING_PX + rows * rowHeight(height, rows)

@@ -19,6 +19,8 @@ export type Project = {
 
 	description: string,
 	poster: ProjectImage,
+	/** One screen of the poster, twice as wide as tall, large enough to read on a phone. It opens the poster. */
+	phonePoster: ProjectImage,
 	gallery?: (ProjectImage & { label: string })[],
 	stack: string[],
 

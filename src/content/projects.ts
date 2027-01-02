@@ -2,15 +2,22 @@ import type { OtherWork, Project } from '@/types/project'
 import builder from '@/assets/posters/builder.webp'
 import charts from '@/assets/posters/charts.webp'
 import duProtect from '@/assets/posters/du-protect.webp'
+import duProtectPhone from '@/assets/posters/phone/du-protect.webp'
 import flow from '@/assets/posters/flow.webp'
 import logoDiffusion from '@/assets/posters/logo-diffusion.webp'
+import logoDiffusionPhone from '@/assets/posters/phone/logo-diffusion.webp'
 import nightsky from '@/assets/posters/nightsky.webp'
+import nightskyPhone from '@/assets/posters/phone/nightsky.webp'
 import onlineClinic from '@/assets/posters/online-clinic.webp'
+import onlineClinicPhone from '@/assets/posters/phone/online-clinic.webp'
 import pages from '@/assets/posters/pages.webp'
 import planner from '@/assets/posters/planner.webp'
 import suite from '@/assets/posters/suite.webp'
+import suitePhone from '@/assets/posters/phone/suite.webp'
 import whatWasThatAbout from '@/assets/posters/what-was-that-about.webp'
+import whatWasThatAboutPhone from '@/assets/posters/phone/what-was-that-about.webp'
 import woodShop from '@/assets/posters/wood-shop.webp'
+import woodShopPhone from '@/assets/posters/phone/wood-shop.webp'
 
 export const PROJECTS: Project[] = [
 	{
@@ -25,6 +32,10 @@ export const PROJECTS: Project[] = [
 			src: logoDiffusion,
 			alt: '"Change one part of a logo". Logo Diffusion examples: a logo edited from Dino to Kids in the same style, an LD symbol in color and in soap foam, a logo stitched on a shoe, owl variations, and logos made from words and a photo.',
 		},
+		phonePoster: {
+			src: logoDiffusionPhone,
+			alt: 'A cartoon logo that says Dino, next to the same logo edited to say Kids.',
+		},
 		stack: ['React', 'FastAPI', 'MongoDB', 'TailwindCSS', 'Stripe', 'Docker', 'Kubernetes'],
 		link: 'https://logodiffusion.com',
 	},
@@ -38,6 +49,10 @@ export const PROJECTS: Project[] = [
 		poster: {
 			src: suite,
 			alt: '"Six tools, one developer". Six business tools side by side: an automation flow, a price chart, a project planner, a page builder, a product table and a form.',
+		},
+		phonePoster: {
+			src: suitePhone,
+			alt: 'A price chart with a trend line and an arrow drawn on it.',
 		},
 		gallery: [
 			{
@@ -78,6 +93,10 @@ export const PROJECTS: Project[] = [
 			src: whatWasThatAbout,
 			alt: '"Search what was said". The app showing a Persian meeting transcript above its waveform, with one answer about the meeting and two action items enlarged beside it.',
 		},
+		phonePoster: {
+			src: whatWasThatAboutPhone,
+			alt: 'A question about the recordings, answered with links to the moments it was said.',
+		},
 		stack: ['Rust', 'Tauri', 'React', 'TypeScript', 'SQLite', 'whisper.cpp'],
 		link: 'https://github.com/deep-in-apeirophobia/what-was-that-about',
 	},
@@ -90,6 +109,10 @@ export const PROJECTS: Project[] = [
 		poster: {
 			src: nightsky,
 			alt: '"Point your phone at the stars". The Big Dipper over a mountain lake at dusk, beside a tour step for the Little Dipper and a live view of Orion on a phone.',
+		},
+		phonePoster: {
+			src: nightskyPhone,
+			alt: 'The Big Dipper over a mountain lake at dusk.',
 		},
 		stack: ['JavaScript', 'Canvas', 'PWA', 'Go'],
 		link: 'https://nightsky.atrin.dev',
@@ -105,6 +128,10 @@ export const PROJECTS: Project[] = [
 			src: duProtect,
 			alt: '"Tickets and documents in one app". Two screens from the Du Protect Solutions app: a home screen with a speeding ticket, and a list of uploaded documents such as a license, car registration and passport.',
 		},
+		phonePoster: {
+			src: duProtectPhone,
+			alt: 'A speeding ticket, and a button to upload a document.',
+		},
 		stack: ['React Native', 'Java', 'Objective-C', 'Django', 'Celery', 'Jitsi', 'WebRTC', 'Docker'],
 	},
 	{
@@ -118,6 +145,10 @@ export const PROJECTS: Project[] = [
 			src: onlineClinic,
 			alt: '"See a doctor from home". Online Clinic screens: a list of doctors, a table of visits, a support chat, and totals for open and closed visits.',
 		},
+		phonePoster: {
+			src: onlineClinicPhone,
+			alt: 'A doctor with a button to request a visit.',
+		},
 		stack: ['React', 'Next.js', 'Redux', 'Django', 'PostgreSQL', 'Celery', 'Docker'],
 	},
 	{
@@ -130,6 +161,10 @@ export const PROJECTS: Project[] = [
 		poster: {
 			src: woodShop,
 			alt: '"Pay in cash or by check". Online Wood Shop screens: a filtered list of boards and panels, a product page, and two sellers offering cash and check prices.',
+		},
+		phonePoster: {
+			src: woodShopPhone,
+			alt: 'Two wood panels with their prices, one sold for cash or by check.',
 		},
 		stack: ['React', 'Next.js', 'Redux', 'Material UI', 'Sass'],
 	},
